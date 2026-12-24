@@ -1,0 +1,415 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Кабинет русского</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="theme-color" content="#124cc0"><style>
+*{box-sizing:border-box}body{--bg:#f7f6f0;--paper:white;--ink:#172f29;--muted:#52665e;--line:#e2e5dc;--soft:#e1efe6;--accent:#185746; margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',Arial,sans-serif}body.dark{--bg:#111e1b;--paper:#1c2d28;--ink:#f6f8ef;--muted:#b5c7bf;--line:#364c43;--soft:#29483d;--accent:#9edec2;color-scheme:dark}
+aside{position:fixed;width:245px;height:100%;overflow:auto;background:var(--paper);border-right:1px solid var(--line);padding:28px 18px;z-index:5}main{max-width:1300px;margin-left:245px;padding:24px 5vw 70px}header,.row,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar,header{justify-content:space-between}header{margin-bottom:34px}button,input,textarea,select,a{font:inherit;color:inherit;max-width:100%}button,a{background:none;border:0;cursor:pointer;border-radius:11px;padding:10px 15px;text-decoration:none;font-weight:500;transition:.18s}button:hover,a:hover{background:var(--soft);color:var(--accent)}button:active{transform:scale(.98)}.primary,.primary:hover{background:#175644;color:white}.primary:hover{background:#103e31}.tab,.pill{background:var(--soft);color:var(--accent)}.pill{font-size:13px;padding:5px 10px;border-radius:20px;display:inline-block}aside button{width:100%;text-align:left;display:flex;align-items:center;gap:13px;margin:3px 0;color:var(--muted)}svg{vertical-align:middle;flex-shrink:0}h1,h2,h3,.brand{font-family:Georgia,serif;font-weight:normal;margin:0;line-height:1.17}h1{font-size:clamp(32px,3.5vw,54px);letter-spacing:-1.3px}h2{font-size:26px;margin:6px 0 15px}h3{font-size:21px;margin:10px 0}.brand{font-size:23px;margin:0 5px 32px;display:flex;gap:12px;align-items:center}.logo,.avatar{display:grid;place-items:center;background:#175644;color:white;width:43px;height:43px;border-radius:50%;font:23px Georgia;overflow:hidden}.logo{border-radius:14px 14px 3px 14px;font:italic 27px Georgia}.avatar{padding:0}.avatar img{width:100%;height:100%;object-fit:cover}small,p,.muted{color:var(--muted)}p{margin:8px 0 18px}small{font-size:13px}.cap{letter-spacing:1.6px;text-transform:uppercase;font-size:11px;font-weight:650;color:var(--muted);margin:24px 12px 9px}.hero{background:linear-gradient(105deg,#174939,#255e4d);color:#fffdf3;position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:32px;margin:26px 0}.hero .cap{margin:0 0 16px;color:#b9e7cb}.hero h2{font-size:32px}.hero svg{position:absolute;right:2%;bottom:0;width:38%;height:100%;z-index:-1}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start}section{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:18px;overflow-wrap:anywhere}.item{padding:15px 0;border-top:1px solid var(--line)}.item:last-child{padding-bottom:2px}.num{font:38px Georgia;color:var(--accent)}.switch{padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:14px}.switch button{padding:6px 13px}.row{gap:9px}input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);background:var(--bg);border-radius:10px;margin:6px 0 12px}textarea{min-height:155px;resize:vertical}progress{width:100%;accent-color:#35805e;height:10px}#menu{display:none}.good{color:#258466}.bad{color:#b24339}.dark .good{color:#80dfbc}.dark .bad{color:#ffaa96}summary{cursor:pointer}b{font-weight:600}.pre{white-space:pre-wrap}button:focus-visible{outline:3px solid #629c7f}
+@media(max-width:1000px){.grid{display:block}main{padding:20px 3vw 70px}.hero svg{width:34%;right:0}.hero h2{font-size:26px}}
+@media(max-width:780px){aside{display:none;top:65px;left:0;height:calc(100dvh - 65px);box-shadow:10px 18px 40px #182c2630}.open aside{display:block}#menu{display:block;padding:7px}main{margin:0;padding:0 16px 70px}header{position:sticky;top:0;background:var(--bg);z-index:6;padding:11px 0;margin-bottom:18px;gap:4px}.hero{padding:21px;margin:20px 0}.hero svg{height:52%;right:0;width:35%}.hero h2{font-size:24px}section{padding:18px}.avatar{width:34px;height:34px}.switch button{padding:6px 9px}header small{display:none}header button{padding:6px}header .switch button{padding:6px}h2{font-size:23px}header .row{gap:3px}}
+
+body{font:500 16px/1.55 "Segoe UI",Arial,sans-serif}
+h1,h2,h3,.brand,.num,.avatar,.logo{font-family:"Segoe UI",Arial,sans-serif;font-weight:750;letter-spacing:-.035em}
+h1{font-size:clamp(30px,3.4vw,46px);margin-bottom:20px}
+h2{font-size:23px}h3{font-size:20px}button,a,small,.pill,.cap{font-weight:650}small{font-size:14px}
+aside button{font-size:15px;padding:11px 9px;gap:10px}
+section{box-shadow:0 4px 16px #183b2c05;border-radius:16px}
+.hero{border-radius:18px}.hero .primary{background:#ffedc4;color:#143e30}.hero .primary:hover{background:#ffdf96}
+.back{display:inline-flex;align-items:center;gap:9px;color:var(--accent);padding:10px 12px;margin:0 0 14px -10px}
+header{margin-bottom:20px}.debt{font-size:38px;font-weight:750;letter-spacing:-1px}
+.payrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.payrow b{margin-right:auto}.payrow button{font-size:14px;padding:10px;border:1px solid var(--line)}
+.payrow .paid{color:#154532;background:#cdebd9}.payrow .due{background:#ffdfca;color:#793415}
+.payrow .del{border:none;color:var(--muted)}.datepick{max-width:240px;display:block}
+@media(max-width:780px){.back{margin:0 0 6px -8px}header{margin-bottom:4px}h1{margin-top:8px}.payrow b{width:100%}.hero svg{height:44%;width:32%}.hero h2{font-size:23px}.hero{padding:18px}.row{min-width:0}.payrow button{padding:9px 7px}}
+
+body{--bg:#f2f5fa;--paper:#fff;--ink:#102549;--muted:#556580;--line:#dae3f2;--soft:#e6eeff;--accent:#114dba;--paint:#124cc0;--highlight:#c4eeff;--radius:22px}
+body.dark{--bg:#0c1526;--paper:#132242;--ink:#f5f8ff;--muted:#b7c6e4;--line:#293f65;--soft:#1b3762;--accent:#95caff}
+
+.logo,.avatar,.primary,.primary:hover{background:var(--paint)}.primary:hover{filter:brightness(1.1)}
+button:focus-visible{outline-color:var(--accent)}
+.hero{background:var(--paint);border-radius:var(--radius)}
+.hero .cap{color:var(--highlight)}.hero .primary{background:var(--highlight);color:#261f1b}
+section{border-radius:var(--radius)}.num{font-size:44px;font-weight:800}
+progress{accent-color:var(--paint)}
+
+ .hero{background:linear-gradient(115deg,#0d3ba1,#1266e4)}
+ aside{background:#10254b;--muted:#c7d6f3;--ink:white;color:white;--soft:#284a81;--accent:#fff;border:0}
+ aside .tab{background:#2460cc}
+ .grid{grid-template-columns:1.6fr 1fr}
+ section{box-shadow:0 6px 18px #12357009}
+ .num{font-size:52px}
+ .hero .primary{color:#0c3e9b;background:white}
+ .hero h2{font-weight:800;letter-spacing:-.04em}
+
+@media(max-width:1000px){ .grid{display:block}.hero h2{max-width:68%}}
+@media(max-width:780px){.hero h2{max-width:none}.hero svg{height:44%;width:35%}.hero{padding:23px 19px}.hero .primary{font-size:14px}}
+@media(max-width:360px){.hero svg{width:30%}}
+.auth aside{display:none}.auth main{margin:auto}.gate{max-width:420px;margin:12vh auto}.gate .brand{font-size:28px}header select{width:auto;max-width:155px;margin:0}header .row:first-child b{max-width:130px;overflow:hidden;text-overflow:ellipsis}#message{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#923b34;color:white;z-index:99;padding:14px 22px;border-radius:14px;width:max-content;max-width:92vw}details{margin-bottom:18px}summary{font-weight:700;color:var(--accent);padding:12px 0}#clock{position:sticky;top:68px;background:var(--paper);padding:8px;z-index:3}aside button{min-height:42px}@media(max-width:400px){header select{max-width:109px}}
+.password-wrap{display:block;position:relative;margin:6px 0 12px}
+.password-wrap input{display:block;margin:0;padding-right:54px;min-height:48px}
+.password-wrap input::-ms-reveal{display:none}
+.eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);height:44px;width:44px;padding:0;display:grid;place-items:center;color:var(--accent)}
+.eye:active{transform:translateY(-50%)}
+.eye[aria-pressed=false] .slash{display:none}
+
+.pill.completed{background:#dcfce7;color:#146534;font-weight:700}
+.dark .pill.completed{background:#144636;color:#a7f3c3}
+.pill.completed span{margin-right:3px}
+
+.attachment{container-type:inline-size;display:block;margin:14px 0;max-width:100%}
+.attachment-box{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;border:1px solid var(--line);background:var(--bg);padding:14px;border-radius:15px}
+.attachment-doc{color:var(--accent);display:block;width:40px;height:46px}
+.attachment-doc.pdf{color:#ba362f}.dark .attachment-doc.pdf{color:#ff9d91}
+.attachment-info{display:grid;min-width:0;gap:3px;line-height:1.35}
+.attachment-info small{color:var(--muted);font-size:13px;font-weight:600}
+.attachment-info b{font-size:16px;font-weight:700;overflow-wrap:anywhere;color:var(--ink)}
+.attachment-box button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:15px;padding:10px 16px}
+.attachment-box button:disabled{opacity:.75;cursor:progress}
+@container (max-width:455px){.attachment-box{grid-template-columns:38px minmax(0,1fr);padding:12px;gap:12px 10px}.attachment-box button{grid-column:1/-1;width:100%}.attachment-info b{font-size:15px}}
+.calendarLayout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}.calendarLayout section{padding:18px;min-width:0}.dates,.weekday{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.dates small{padding:10px 0}.day{padding:8px 0;border-radius:10px;min-height:58px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px}.day span{font-size:clamp(9px,1vw,12px);line-height:1.6}.day.now{text-decoration:underline;text-underline-offset:3px}.planned{background:var(--soft);color:var(--accent)}.held{background:#d8f7e8;color:#12683c}.cancelled{background:var(--line);color:var(--muted);text-decoration:line-through}.chosen{border-color:var(--accent)}.legend,.twocol{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.twocol label{flex:1;min-width:120px}.legend{margin-top:16px;font-size:12px;color:var(--muted)}.legend button{font-size:13px;padding:8px}.month h2,#lessonPanel h2{margin:0 0 12px;font-size:20px;text-transform:capitalize}.month h2{margin:0}.month .bar{flex-wrap:nowrap}.arrow{font-size:26px;padding:0 10px;color:var(--accent)}.weekday{margin-bottom:15px}.weekday input{width:20px;height:20px;display:block;margin:6px auto}.calendarLink{color:white;text-decoration:underline;padding:10px 0 0}.calendarLink:hover{background:none;color:white}.calls{margin-top:16px;max-width:66%}.calls a{font-weight:bold}.lessonGroup{margin-top:18px}.caltools{justify-content:flex-start}#lessonPanel{scroll-margin-top:86px;min-width:0}.lessonform label{display:block}#calInfo{color:var(--accent)}
+@media(max-width:1190px){.calendarLayout{grid-template-columns:minmax(0,1fr);gap:0}.day span{font-size:12px}}
+@media(max-width:540px){.calendarLayout section{padding:12px}.dates{gap:2px}.day{font-size:14px;min-height:50px;line-height:1.2}.day span{font-size:10px}.caltools button{font-size:13px;padding:10px}.calendarHero .calls{max-width:69%}.calls a{padding:10px;font-size:14px}.legend{gap:6px}.month h2{font-size:17px}.calendarLayout input,.calendarLayout select{min-width:0}.cancelled span{font-size:8px}}</style><body class="auth"><aside></aside><main><div class="gate"><div class="brand"><span class="logo">К</span>Кабинет русского</div><section id="boot" role="status">Загружаем кабинет… <button onclick="location.reload()">Обновить</button></section></div></main><div role="alert" id="message" hidden></div><script>
+const bootTimeout=setTimeout(()=>{
+ const box=document.getElementById('boot')
+ if(box)box.innerHTML='Не удалось загрузить страницу. <button onclick="location.reload()">Попробовать снова</button>'
+},12000)
+</script><script>const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const paths=['M3 10L12 3 21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20','M5 3H19V21H5ZM8 9H16M8 13H16M8 17H13','M3 12A9 9 0 1 1 6 19M3 5V12H10','M4 20L6 14 17 3 21 7 10 18ZM14 6L18 10','M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21','M4 20V12M12 20V4M20 20V8','M2 5H22V19H2ZM2 10H22M6 15H10','M12 3A4 4 0 1 0 12.01 3M4 21Q4 14 12 14T20 21','M5 17H19L17 14V9A5 5 0 0 0 7 9V14ZM10 21H14','M20 14A9 9 0 0 1 10 3A9 9 0 1 0 20 14Z','M3 6H21M3 12H21M3 18H21','M4 5H20V20H4ZM8 12L11 15 17 9']
+const icon=i=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'
+
+const btn=(label,act,c='tab')=>'<button class="'+c+'" onclick="'+act+'">'+label+'</button>',nav=(i,label,c)=>btn(label,'go('+i+')',c),card=(title,html)=>'<section><h2>'+title+'</h2>'+html+'</section>',row=(a,b)=>'<div class="bar item"><div>'+a+'</div>'+b+'</div>',pill=a=>'<span class="pill">'+a+'</span>'
+let trail=[]
+function backPage(){const prev=trail.pop()||[0,0];go(prev[0],true);window.scrollTo(0,prev[1])}
+function go(i,back=false){if(!i)trail=[];else if(!back&&i!==page)trail.push([page,window.scrollY||0]);page=i;document.body.classList.remove('open');flush();render();window.scrollTo(0,0)}
+const defaultWeek={days:[1,4],time:'17:00'}
+function weekAt(data,date){
+ const start=Object.keys(data.weeks||{}).filter(x=>x<=date).sort().pop()
+ return start?data.weeks[start]:defaultWeek
+}
+function slot(data,date){
+ if(data.calendar?.[date])return data.calendar[date]
+ const rule=weekAt(data,date)
+ if(rule.days.includes(new Date(date+'T12:00Z').getUTCDay()))return {time:rule.time,status:'planned'}
+}
+function lessonEnd(date,time){return Date.parse(date+'T'+time+':00+03:00')+3600000}
+const cover='<svg aria-hidden="true" viewBox="0 0 320 240"><g fill="none" stroke="#8edcff" opacity=".5"><circle cx="168" cy="126" r="110"/><circle cx="168" cy="126" r="90"/><circle cx="168" cy="126" r="70"/></g><g transform="rotate(-12 150 110)"><rect x="76" y="59" width="179" height="135" rx="17" fill="#002d87"/><rect x="65" y="48" width="179" height="135" rx="17" fill="#f3fcff"/><path d="M65 84V65Q65 48 82 48H227Q244 48 244 65V84Z" fill="#99defd"/><path stroke="#002d87" stroke-width="10" stroke-linecap="round" d="M106 37V60M203 37V60"/><path stroke="#2378e6" stroke-width="11" stroke-linecap="round" d="M94 112H110M144 112H160M194 112H210M94 147H110M144 147H160"/></g><circle cx="225" cy="161" r="43" fill="#d4fa7d"/><path d="M204 161L219 176 247 146" fill="none" stroke="#0a3994" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+let d,t,page=0,sid,version,list=[],wi=0,ei=0,queue=Promise.resolve(),timer,avatarUrl,expiry
+const setupKey=''
+let sessionToken=''
+const val=id=>$('#'+id).value
+const dark=()=>{try{return localStorage.getItem('dark')==='1'}catch{return false}}
+function toggle(){localStorage.setItem('dark',dark()?'0':'1');document.body.classList.toggle('dark',dark())}
+function msg(e){let box=$('#message');box.textContent=e.message||e;box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,6500)}
+async function api(b,file){
+ const path='https://vtnyadtbhaohncwsnjhl.supabase.co/functions/v1/kabinet'+(file?'?'+new URLSearchParams(b):'')
+ const controller=new AbortController()
+ const limit=setTimeout(()=>controller.abort(),file||b.op==='file'?90000:15000)
+ try{
+ let r=await fetch(path,{credentials:'omit',redirect:'error',signal:controller.signal,method:'POST',headers:{...(sessionToken?{'X-Session':sessionToken}:{}),'X-Kabinet':'1','Content-Type':file?file.type:'application/json'},body:file||JSON.stringify(b)})
+ const newSession=r.headers.get('X-Session')
+ if(newSession)sessionToken=newSession==='clear'?'':newSession
+ if(r.status===401&&d){location.reload();throw Error('Войдите заново')}
+ if(!r.ok)throw Error((await r.json()).error||'Ошибка подключения')
+ return await (b.op==='file'?r.blob():r.json())
+ }catch(e){
+ if(controller.signal.aborted||e instanceof TypeError||e instanceof SyntaxError)throw Error('Сервер не ответил. Проверь интернет и обнови страницу.')
+ throw e
+ }finally{clearTimeout(limit)}
+}
+function eyeButton(id){
+ return '<button type="button" class="eye" aria-controls="'+id+'" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false" onmousedown="event.preventDefault()" onclick="togglePassword(this)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3.2"/><path class="slash" d="M3 3L21 21"/></svg></button>'
+}
+function togglePassword(button){
+ const input=document.getElementById(button.getAttribute('aria-controls'))
+ const visible=input.type==='password'
+ const start=input.selectionStart,end=input.selectionEnd
+ input.type=visible?'text':'password'
+ if(start!==null)input.setSelectionRange(start,end)
+ button.setAttribute('aria-pressed',String(visible))
+ button.title=visible?'Скрыть пароль':'Показать пароль'
+ button.setAttribute('aria-label',button.title)
+}
+function loginForm(){
+ document.body.classList.add('auth')
+ $('main').innerHTML='<div class="gate"><div class="brand"><span class="logo">К</span>Кабинет русского</div><section><h2>'+(setupKey?'Первый вход Дарьи':'Вход в кабинет')+'</h2><form id="auth"><label>Логин<input id="login" placeholder="Логин или почта преподавателя" autocomplete="username" required '+(setupKey?'value="darya" readonly':'')+'></label><label for="password">'+(setupKey?'Придумайте пароль от 12 знаков':'Пароль')+'</label><span class="password-wrap"><input id="password" type="password" minlength="'+(setupKey?12:1)+'" maxlength="128" required autocomplete="'+(setupKey?'new':'current')+'-password">'+eyeButton("password")+'</span><button class="primary">Войти →</button></form></section><small id="connection" role="status">Проверяем связь с сервером…</small></div>'
+ $('#auth').onsubmit=async ev=>{ev.preventDefault()
+ const submit=ev.currentTarget.querySelector('.primary')
+ if(submit.disabled)return
+ submit.disabled=true
+ submit.textContent='Входим…'
+ try{await sessionCheck;if(!document.contains(submit))return;let p={login:val('login').trim(),password:val('password')};if(setupKey)await api({op:'setup',key:setupKey,...p});await api({op:'login',...p});await load()}catch(e){msg(e)}finally{submit.disabled=false;submit.textContent='Войти →'}}
+}
+function accounts(){
+ return card('Новый ученик','<label>Имя<input id="person" placeholder="Имя ученика"></label><label>Логин латиницей<input id="student" autocomplete="off"></label><label for="pass">Пароль от 12 знаков</label><span class="password-wrap"><input type="password" id="pass" minlength="12" maxlength="128" autocomplete="new-password">'+eyeButton("pass")+'</span>'+btn('Создать аккаунт','createStudent()','primary'))
+}
+async function createStudent(){try{
+ let result=await api({op:'create',name:val('person').trim(),login:val('student').trim(),password:val('pass')})
+ await load(result.sid)
+}catch(e){msg(e)}}
+function adopt(r){const old=sid===r.sid?d:null;d=r.data;if(old&&d)for(let e of d.essays)e.temp=old.essays.find(a=>a.id===e.id)?.temp;t=Number(r.teacher);version=r.version;sid=r.sid;list=r.list
+ if(d)d.names=[d.name,'Дарья']
+}
+async function load(id){
+ flush();await queue
+ const r=await api({op:'read',sid:id})
+ adopt(r);document.body.classList.remove('auth')
+ selected=month=calMode='';wi=ei=0
+ if(!d){document.body.classList.add('auth');$('main').innerHTML='<div class="gate"><h1>Привет, Дарья!</h1>'+accounts()+btn('Выйти','logout()')+'</div>';return}
+ go(0);refreshAvatar()
+}
+async function refreshAvatar(){
+ if(avatarUrl)URL.revokeObjectURL(avatarUrl);avatarUrl=null
+ const k='avatar'+t,owner=sid
+ if(d.files[k]){const blob=await api({op:'file',key:k,sid});if(owner!==sid)return;avatarUrl=URL.createObjectURL(blob)}
+ if($('.avatar'))$('.avatar').innerHTML=avatarUrl?'<img alt="Аватар" src="'+avatarUrl+'">':esc(d.names[t][0])
+}
+async function logout(){await queue;await api({op:'logout'});location.replace('./')}
+function act(op,fields={},redraw=true,file,after){
+ const owner=sid
+ queue=queue.then(async()=>{
+  if(sid!==owner)return
+  const r=await api({op,...fields,sid,version},file)
+  adopt(r)
+  if(after)after();if(redraw)render()
+  if(op==='upload'&&fields.file.startsWith('avatar'))await refreshAvatar()
+  if(!redraw&&$('#saved'))$('#saved').textContent='Черновик сохранён'
+ }).catch(msg)
+ return queue
+}
+function updateDraft(op,fields){
+ clearTimeout(expiry)
+ if($('#saved'))$('#saved').textContent='Сохраняю…'
+ 
+ pending=()=>{clearTimeout(expiry);act(op,fields,false)}
+ clearTimeout(expiry);expiry=setTimeout(flush,450)
+}
+let pending
+function flush(){if(pending){const fn=pending;pending=null;fn()}}
+window.addEventListener('pagehide',flush)
+function file(k){
+ const name=d.files[k]
+ if(!name)return ''
+ const ext=(name.match(/\.([a-z0-9]{1,4})$/i)?.[1]||'FILE').toUpperCase()
+ return '<div class="attachment"><div class="attachment-box"><svg aria-hidden="true" class="attachment-doc '+ext.toLowerCase()+'" viewBox="0 0 40 46" fill="none"><path d="M7 2H24L35 13V41Q35 44 32 44H8Q5 44 5 41V5Q5 2 7 2ZM24 2V13H35" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><rect y="20" width="39" height="17" rx="4" fill="currentColor"/><text x="19.5" y="32.5" fill="#fff" font-size="11" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle">'+ext+'</text></svg><div class="attachment-info"><small>Прикреплённый файл</small><b>'+esc(name)+'</b></div><button class="primary" type="button" data-key="'+esc(k)+'" onclick="download(this)" aria-label="Скачать '+esc(name)+'"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3V15M7 10L12 15L17 10M4 16V20H20V16"/></svg><span>Скачать</span></button></div></div>'
+}
+function upload(k,accept='.pdf,.doc,.docx,image/jpeg,image/png,image/webp'){
+ return '<input type="file" aria-label="Прикрепить файл" accept="'+accept+'" onchange="attach(this,\''+k+'\')">'
+}
+function attach(el,k){const f=el.files[0];if(!f)return;flush();act('upload',{file:k,name:f.name},true,f)}
+async function download(button){
+ const key=button.dataset.key,name=d.files[key],label=button.querySelector('span')
+ button.disabled=true;label.textContent='Скачиваю…'
+ try{let url=URL.createObjectURL(await api({op:'file',key,sid})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ catch(e){msg(e)}finally{button.disabled=false;label.textContent='Скачать'}
+}
+function settings(){return card(esc(d.names[t]),'Аватар · до 500 КБ'+upload('avatar'+t,'image/png,image/jpeg,image/webp')+'Приветствие<input id="hello" maxlength="120" value="'+esc(d.hello[t]||'Привет, '+d.names[t]+'!')+'">'+btn('Сохранить',"act('hello',{text:val('hello')})",'primary')+btn('Выйти','logout()'))+(t?accounts():'')}
+const link=(k,l)=>/^https:\/\//.test(d[k])?'<a class="primary" target="_blank" rel="noopener" href="'+esc(d[k])+'">'+l+' ↗</a>':''
+let selected='',month='',calMode=''
+const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+const dayLabel=(date,opts={weekday:'long',day:'numeric',month:'long'})=>new Date(date+'T12:00Z').toLocaleDateString('ru-RU',{...opts,timeZone:'UTC'})
+const shiftDay=(day,n)=>new Date(Date.parse(day+'T12:00Z')+86400000*n).toISOString().slice(0,10)
+const range=time=>time+' – '+String((Number(time.slice(0,2))+1)%24).padStart(2,'0')+time.slice(2)
+function nearest(){
+ const start=today()
+ for(let n=0;n<=366;n++){
+  const date=shiftDay(start,n),lesson=slot(d,date)
+  if(lesson?.status==='planned'&&lessonEnd(date,lesson.time)>Date.now())return {date,...lesson}
+ }
+}
+function calls(){
+ return '<div class="row calls">'+(link('meet','Войти в Телемост')||(t?btn('Добавить Телемост',"calMode='links';go(1)"):'<span>Дарья пока не добавила ссылку на Телемост</span>'))+(t?link('board','Sboard'):'')+'</div>'
+}
+function nextCard(){
+ const soon=nearest()
+ return '<div class="hero calendarHero">'+cover+'<div class="cap">Ближайшее занятие</div><h2>'+(soon?dayLabel(soon.date):'Дата пока не назначена')+'</h2>'+(soon?range(soon.time)+' · МСК':'')+calls()+btn('Открыть календарь →',"openCalendar()",'calendarLink')+'</div>'
+}
+function openCalendar(){selected=nearest()?.date||today();month=selected.slice(0,7);calMode='';go(1)}
+function selectDay(date){
+ selected=date;month=date.slice(0,7);calMode='';render()
+ $('#lessonPanel')?.scrollIntoView({block:'start',behavior:'smooth'})
+}
+function moveMonth(delta){
+ const date=new Date(month+'-01T12:00Z')
+ date.setUTCMonth(date.getUTCMonth()+delta)
+ month=date.toISOString().slice(0,7);selected=month===today().slice(0,7)?today():month+'-01';calMode='';render()
+}
+function panelMode(mode){calMode=mode===calMode?'':mode;render();$('#lessonPanel')?.scrollIntoView({block:'start'})}
+function calendarGrid(){
+ const start=month+'-01',offset=(new Date(start+'T12:00Z').getUTCDay()+6)%7
+ let cells='<span></span>'.repeat(offset)
+ for(let date=start;date.startsWith(month);date=shiftDay(date,1)){
+  const x=slot(d,date),label=x?x.status==='cancelled'?'Отмена':x.time:''
+  const cls=['day',x?.status||'',date===today()?'now':'',date===selected?'chosen':''].join(' ')
+  cells+='<button class="'+cls+'" aria-pressed="'+(date===selected)+'" aria-label="'+esc(dayLabel(date)+' '+label)+'" onclick="selectDay(\''+date+'\')">'+Number(date.slice(8))+'<span>'+label+'</span></button>'
+ }
+ return '<section class="month"><div class="bar">'+btn('‹','moveMonth(-1)','arrow')+'<h2>'+dayLabel(start,{month:'long',year:'numeric'})+'</h2>'+btn('›','moveMonth(1)','arrow')+'</div><div class="dates">'+weekdays.map(day=>'<small>'+day+'</small>').join('')+cells+'</div><div class="legend">'+btn('Сегодня','selectDay(today())')+'<span>🔵 Урок</span><span>🟢 Проведён</span></div></section>'
+}
+function editWeek(){
+ const rule=weekAt(d,selected)
+ return card('Повторять каждую неделю','<p>Отметь дни занятий. Для разовых уроков оставь все дни пустыми.</p><div class="weekday">'+weekdays.map((label,i)=>'<label><input type="checkbox" value="'+((i+1)%7)+'" '+(rule.days.includes((i+1)%7)?'checked':'')+'>'+label+'</label>').join('')+'</div><label>Время по Москве<input id="regTime" type="time" value="'+rule.time+'"></label><label>Применить с даты<input id="regFrom" type="date" value="'+(selected<today()?today():selected)+'"></label><p>Заменит регулярный график с этой даты. Уроки, которые ты редактировала отдельно, сохранятся.</p>'+btn('Сохранить график','saveWeek()','primary')+btn('Закрыть',"panelMode('week')"))
+}
+function saveWeek(){
+ let days=Array.from(document.querySelectorAll('.weekday input:checked'),x=>Number(x.value))
+ let from=val('regFrom')
+ if(!from||!val('regTime'))return msg('Укажи дату и время')
+ if(confirm('Обновить регулярные занятия с '+dayLabel(from)+'?'))act('week',{days,from,time:val('regTime')},true,null,()=>{calMode='';selected=from;month=from.slice(0,7)})
+}
+function editLinks(){
+ return card('Ссылки на занятия','<label>Телемост · виден ученику на главной<input id="meet" type="url" placeholder="https://telemost.yandex.ru/…" value="'+esc(d.meet)+'"></label><label>Sboard · только для тебя<input id="board" type="url" placeholder="https://…" value="'+esc(d.board)+'"></label>'+btn('Сохранить ссылки',"act('links',{meet:val('meet').trim(),board:val('board').trim()},true,null,()=>{calMode=''})",'primary')+btn('Закрыть',"panelMode('links')"))
+}
+function classFiles(x){
+ if(!x?.id)return ''
+ return Object.keys(d.files).filter(k=>k.startsWith('lesson-'+x.id+'-')).map(file).join('')
+}
+function topicMaterials(i){
+ return Object.entries(d.calendar||{}).filter(([date,x])=>x.topic===i&&x.status!=='cancelled').sort(([a],[b])=>b.localeCompare(a)).map(([date,x])=>{
+ const files=classFiles(x)
+ return files?'<div class="lessonGroup"><b>Урок · '+dayLabel(date,{day:'numeric',month:'long',year:'numeric'})+'</b>'+files+'</div>':''
+ }).join('')
+}
+function lessonPanel(){
+ if(calMode==='week'&&t)return editWeek()
+ if(calMode==='links'&&t)return editLinks()
+ const x=slot(d,selected),heading=dayLabel(selected),past=selected<today()
+ if(x?.moved)return card(heading,'Занятие перенесено '+btn(dayLabel(x.moved),"selectDay('"+x.moved+"')"))
+ if(!t){
+  if(!x||x.status==='cancelled')return card(heading,x?'Занятие отменено':'Занятий нет')
+  return card(heading,pill(range(x.time)+' · МСК')+'<h3>'+esc(x.title||d.topics[x.topic]||'Русский язык')+'</h3><p class="pre">'+esc(x.comment)+'</p>'+classFiles(x)+calls())
+ }
+ const legacy=!x?.id&&selected===nearest()?.date&&!Object.keys(d.calendar||{}).length
+ const idx=x?.topic??Math.min(d.done,d.topics.length-1)
+ const status=x?.id?x.status:past?'held':x?.status||'planned'
+ const files=classFiles(x)
+ return card(heading,'<div class="lessonform"><div class="twocol"><label>Дата<input type="date" id="lessonDateEdit" value="'+selected+'"></label><label>Начало · МСК<input type="time" id="lessonTime" value="'+(x?.time||weekAt(d,selected).time)+'"></label></div>'+
+ '<label>Статус<select id="lsStatus">'+[['planned','Запланирован'],['held','Проведён'],['cancelled','Отменён']].map(([key,name])=>'<option value="'+key+'" '+(status===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+ '<label>Тема в программе<select id="lsTopic">'+d.topics.map((name,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(i+1)+'. '+esc(name)+'</option>').join('')+'</select></label>'+
+ '<label>Название урока<input id="lsName" placeholder="Можно оставить название темы" value="'+esc(x?.title||(legacy?d.lesson:''))+'"></label>'+
+ '<label>Комментарий ученику<input id="lsComment" value="'+esc(x?.comment||(legacy?d.comment:''))+'"></label><label>Личная заметка<input id="lsPrivate" value="'+esc(x?.personal||(legacy?d.personal:''))+'"></label>'+
+ '<b>Файлы урока</b>'+files+'<p>Материалы появятся и в выбранной теме программы. Можно выбрать несколько файлов, до 6 МБ каждый.</p><input type="file" multiple id="materials" accept=".pdf,.doc,.docx,image/png,image/jpeg,image/webp">'+
+ '<div class="row">'+btn(x?'Сохранить урок':'Добавить урок','saveCalendar(this)','primary')+(x&&x.status!=='cancelled'?btn('Отменить урок','cancelLesson(this)'):'')+'</div><p id="calInfo" role="status"></p>'+nav(7,'Отметить оплату →')+'</div>')
+}
+function cancelLesson(button){
+ if(confirm('Отменить только это занятие?')){$('#lsStatus').value='cancelled';saveCalendar(button)}
+}
+async function saveCalendar(button){
+ const files=Array.from($('#materials').files),owner=sid
+ const fields={from:selected,date:val('lessonDateEdit'),time:val('lessonTime'),status:val('lsStatus'),topic:Number(val('lsTopic')),title:val('lsName').trim(),comment:val('lsComment'),personal:val('lsPrivate')}
+ if(files.some(f=>f.size>6000000||!f.size))return msg('Каждый файл должен быть непустым и не больше 6 МБ')
+ if(fields.status==='cancelled'&&files.length)return msg('Убери файлы или измени статус урока')
+ if(!fields.date||!fields.time)return msg('Выбери дату и время')
+ const info=$('#calInfo')
+ document.querySelectorAll('.lessonform button').forEach(el=>el.disabled=true)
+ info.textContent='Сохраняю…'
+ let stage=0,saved=false
+ queue=queue.then(async()=>{
+  if(owner!==sid)return
+  adopt(await api({op:'calendar',...fields,sid,version}))
+  saved=true
+  const id=d.calendar[fields.date].id
+  for(const f of files){
+   info.textContent='Загрузка '+(stage+1)+' из '+files.length
+   const key='lesson-'+id+'-'+crypto.randomUUID()
+   adopt(await api({op:'upload',file:key,name:f.name,sid,version},f));stage++
+  }
+ }).catch(e=>msg((saved?'Сохранено файлов '+stage+' из '+files.length+'. ':'')+e.message)).finally(()=>{
+  if(owner!==sid)return
+  if(saved&&page===1){selected=fields.date;month=selected.slice(0,7);render();if(stage===files.length)$('#calInfo').textContent=files.length?'Урок и файлы сохранены':'Урок сохранён'}
+  else{info.textContent='';document.querySelectorAll('.lessonform button').forEach(el=>el.disabled=false)}
+ })
+ await queue
+}
+function lessons(){
+ if(!selected)selected=nearest()?.date||today()
+ month=month||selected.slice(0,7)
+ return '<div class="bar caltools">'+(t?btn('Изменить график',"panelMode('week')")+btn('Ссылки на занятия',"panelMode('links')"):'')+'</div><p>'+(t?'Выбери день, чтобы добавить, перенести или отменить урок и прикрепить материалы.':'Выбери урок, чтобы увидеть материалы.')+' Время московское.</p><div class="calendarLayout">'+calendarGrid()+'<div id="lessonPanel">'+lessonPanel()+'</div></div>'
+}
+function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+')')+upload('topic'+i):'')+file('topic'+i)+topicMaterials(i)+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
+function rename(i){let topics=d.topics.slice();topics[i]=val('top'+i);act('topics',{topics})}
+function mark(date,paid){act('payment',{date,paid})}
+function forget(date){if(confirm('Убрать занятие?'))mark(date,null)}
+const stat=w=>w.result?'Выполнено':w.started||w.answers?.some(Boolean)||w.begun?'В процессе':'Не начато'
+const score=w=>w.result?w.result.filter(Boolean).length+' из '+w.tasks.length:stat(w)
+const wrong=()=>d.work.reduce((n,w)=>n+w.wrong.length,0)
+function selectWork(i){flush();wi=i;render()}
+function assignment(test){
+ return '<details><summary>+ '+(test?'Назначить пробник':'Выдать домашку')+'</summary><section>Название<input id="ttl">'+(test?'Время в минутах<input id="mins" type="number" value="210">':'')+'Импорт JSON<input type="file" accept=".json" onchange="importWork(this)"><label>Задания, ответы и пояснения<textarea id="tasks" placeholder="Условие :: Ответ :: Пояснение"></textarea></label><p>По одному заданию в строке. Альтернативные ответы разделяйте знаком |.</p>'+btn('Назначить','assign('+test+')','primary')+'</section></details>'
+}
+let imported
+async function importWork(input){try{let obj=JSON.parse(await input.files[0].text());if(!Array.isArray(obj.tasks))throw Error();$('#ttl').value=obj.title;$('#tasks').value=JSON.stringify(obj.tasks,null,2)}catch{msg('Проверьте формат JSON')}}
+function assign(test){try{
+ let raw=val('tasks').trim(),tasks=raw.startsWith('[')?JSON.parse(raw):raw.split('\n').map(line=>line.split('::').map(s=>s.trim()))
+ wi=0;act('assign',{title:val('ttl'),tasks,minutes:test?Number(val('mins'))||210:0})
+}catch{msg('Проверьте задания')}}
+function hw(test=false){
+ const opts=d.work.map((w,i)=>!!w.minutes===test?i:-1).filter(i=>i>=0)
+ let out=t?assignment(test):''
+ if(!opts.length)return out+card(test?'Пробники':'Домашние задания','Пока ничего не назначено.')
+ if(!opts.includes(wi))wi=opts[0]
+ const w=d.work[wi]
+ out+='<select aria-label="Работа" onchange="selectWork(+this.value)">'+opts.map(i=>'<option value="'+i+'" '+(i===wi?'selected':'')+'>'+esc(d.work[i].title)+' · '+stat(d.work[i])+'</option>').join('')+'</select><p>'+esc(w.title)+' · '+score(w)+'</p>'
+ if(test&&!t&&!w.started)return out+btn('Начать · '+w.minutes+' мин',"act('start',{id:d.work[wi].id})",'primary')
+ if(test&&!t&&!w.result)out+='<p id="clock"></p>'
+ out+=file('sheet'+w.id)+(t&&!w.result?'Приложение к работе'+upload('sheet'+w.id):'')
+ return out+w.tasks.map(([q,a,e],i)=>card('Задание '+(i+1),'<div class="pre">'+esc(q)+'</div>'+(t||w.result?'<p class="'+(w.result?.[i]?'good':'bad')+'">'+(w.result?w.result[i]?'Верно':'Ошибка':'')+'</p><b>Ответ — '+esc(a)+'</b><p class="pre">'+esc(e)+'</p>':'<input class="ans" placeholder="Твой ответ" value="'+esc(w.answers[i])+'" oninput="draftWork()">'))).join('')+(t?'':w.result?nav(3,'Работа над ошибками →'):'<p id="saved"></p>'+btn('Завершить работу','finish()','primary'))
+}
+const answers=()=>Array.from(document.querySelectorAll('.ans'),x=>x.value)
+function draftWork(){let w=d.work[wi];w.answers=answers();updateDraft('draft',{id:w.id,answers:w.answers})}
+function finish(auto=false){if(auto||confirm('Отправить работу? Попытка только одна.')){flush();act('finish',{id:d.work[wi].id,answers:answers()})}}
+setInterval(()=>{if(!$('#clock'))return;let w=d.work[wi],seconds=Math.ceil((w.started+w.minutes*60000-Date.now())/1000)
+ if(seconds<=0){$('#clock').remove();finish(true)}else $('#clock').textContent='Осталось '+Math.floor(seconds/60)+' мин '+seconds%60+' с'},1000)
+function errors(){return '<p>Осталось заданий — '+wrong()+'</p>'+d.work.map((w,j)=>w.wrong.map(i=>card(esc(w.title),esc(w.tasks[i][0])+(t?'':'<input id="q'+j+'_'+i+'" placeholder="Твой ответ">'+btn('Проверить',"act('retry',{id:d.work["+j+"].id,index:"+i+",answer:val('q"+j+"_"+i+"')})")))).join('')).join('')}
+
+const essayStat=e=>e.review?'Выполнено':e.sent?'На проверке':e.text||d.files['essay'+e.id]?'В процессе':'Не начато'
+function essay(){
+ let out=t?'<details><summary>+ Назначить сочинение</summary><textarea id="prompt" placeholder="Формулировка и исходный текст"></textarea>'+btn('Назначить',"ei=0;act('prompt',{prompt:val('prompt')})")+'</details>':''
+ if(!d.essays.length)return out+card('Сочинения','Пока ничего не назначено.')
+ let e=d.essays[ei]
+ out+='<select aria-label="Сочинение" onchange="flush();ei=+this.value;render()">'+d.essays.map((x,i)=>'<option value="'+i+'" '+(i===ei?'selected':'')+'>'+esc(x.prompt.slice(0,60))+' · '+essayStat(x)+'</option>').join('')+'</select>'
+ out+=card('Задание','<div class="pre">'+esc(e.prompt)+'</div>'+file('source'+e.id)+(t&&!e.sent?'Исходный текст'+upload('source'+e.id):''))
+ if(!e.sent)return out+(t?'Ожидается работа':card('Черновик','<textarea id="text" maxlength="50000" oninput="draftEssay()">'+esc(e.text)+'</textarea><p id="wc">Слов · '+count(e.text)+'</p>Или прикрепи файл'+upload('essay'+e.id)+file('essay'+e.id)+'<p id="saved"></p>'+btn('Отправить','sendEssay()','primary')))
+ out+=card('Сочинение','<div class="pre">'+esc(e.text)+'</div>'+file('essay'+e.id))
+ if(!e.review&&!t)return out+'На проверке'
+ return out+card('Сводная таблица',Array.from({length:10},(_,i)=>row('К'+(i+1),e.review?'<b>'+e.grades[i]+'</b>':'<input class="grade" style="width:90px" type="number" min="0" value="'+(e.temp?.[i]??'')+'" onchange="rememberGrades()">')).join('')+(e.review?row('Всего баллов',String(e.grades.reduce((a,b)=>a+b,0)))+file('pdf'+e.id):'Проверенный PDF'+upload('pdf'+e.id,'.pdf')+file('pdf'+e.id)+btn('Опубликовать результат','publish()','primary')))
+}
+const count=s=>s?.trim().match(/\S+/g)?.length||0
+function draftEssay(){let e=d.essays[ei];e.text=val('text');$('#wc').textContent='Слов · '+count(e.text);updateDraft('write',{id:e.id,text:e.text})}
+function sendEssay(){if(confirm('Отправить без возможности переписать?')){flush();act('send',{id:d.essays[ei].id,text:val('text')})}}
+function rememberGrades(){d.essays[ei].temp=Array.from(document.querySelectorAll('.grade'),x=>x.value===''?null:Number(x.value))}
+function publish(){rememberGrades();let e=d.essays[ei];act('review',{id:e.id,grades:e.temp})}
+function stats(){return card('Тестовая часть',d.work.filter(w=>w.result).map(w=>row(esc(w.title),score(w)+'<progress value="'+w.result.filter(Boolean).length+'" max="'+w.tasks.length+'"></progress>')).join('')||'Первых результатов пока нет.')+card('Сочинения',d.essays.filter(e=>e.review).map(e=>row(esc(e.prompt.slice(0,45)),e.grades.reduce((a,b)=>a+b,0)+' б.')).join('')||'Нет проверенных работ')+card('Программа',d.done+' из '+d.topics.length+' тем'+row('Осталось отработать',String(wrong())))}
+function events(){return card('Лента',d.events.filter(e=>Number(e[0])!==t).map(e=>row(esc(e[1]),'<small>'+new Date(e[2]).toLocaleString('ru')+'</small>')).join('')||'Новых событий пока нет.')}
+function head(){return (t?'<select aria-label="Ученик" onchange="load(this.value)">'+list.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===sid?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>':'<b>'+esc(d.name)+'</b>')}
+function home(){
+ const work=d.work.find(w=>!w.minutes&&!w.result),exam=d.work.find(w=>w.minutes&&w.result)
+ return '<p>'+esc(d.name)+' · 11 класс · русский язык · ЕГЭ 2027</p>'+nextCard()+'<div class="grid"><div>'+card(t?'Задания':'Мои задания',row(work?pill(stat(work))+'<h3>'+esc(work.title)+'</h3>':'Домашняя работа',btn(t?'Открыть →':'К заданиям →','wi='+Math.max(0,d.work.indexOf(work))+';go(2)'))+row('Работа над ошибками',nav(3,wrong()+' →'))+row('Сочинение',nav(4,d.essays[0]?essayStat(d.essays[0]):'Открыть')))+(t?card('Управление',nav(8,'+ Добавить ученика')+nav(7,'Отметить оплату')):'')+'</div><div>'+card('Цель на ЕГЭ','<div class="num">70+ <small>баллов</small></div><p>'+(exam?'Последний тест · '+score(exam):'Первого пробника ещё не было')+'</p>'+nav(12,'Пробники →'))+card('Программа',esc(d.topics[d.done]||'Все темы пройдены')+'<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p><progress value="'+d.done+'" max="'+d.topics.length+'"></progress><br>'+nav(5,'Все темы →'))+'</div></div>'
+}
+function today(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date())}
+function addLesson(paid){
+ const date=$('#lessonDate')
+ if(!date.reportValidity())return
+ if(Object.hasOwn(d.paidLessons,date.value))return alert('Это занятие уже есть. Измени отметку рядом с датой.')
+ mark(date.value,paid)
+}
+function money(){
+ const dates=Object.keys(d.paidLessons||{}).sort().reverse()
+ const debt=t?dates.filter(date=>!d.paidLessons[date]).length*1000:d.debt
+ let html=card(t?'Задолженность · '+esc(d.name):'Задолженность','<div class="debt '+(debt?'bad':'good')+'">'+debt.toLocaleString('ru-RU')+' ₽</div>')
+ if(!t)return html
+ const controls=(date,paid)=>[true,false].map(v=>btn(v?'Оплачено':'Не оплачено',date?"mark('"+date+"',"+v+")":"addLesson("+v+")",paid===v?(v?'paid':'due'):'')).join('')
+ return html+card('Отметить занятие','<label>Дата проведённого урока<input class="datepick" id="lessonDate" type="date" required max="'+today()+'" value="'+today()+'"></label><div class="payrow">'+controls()+'</div><small>За каждый неоплаченный урок к долгу добавляется 1 000 ₽.</small>')+(dates.length?card('Занятия · '+esc(d.name),dates.map(date=>'<div class="payrow"><b>'+date.split('-').reverse().join('.')+'</b>'+controls(date,d.paidLessons[date])+btn('Убрать',"forget('"+date+"')",'del')+'</div>').join('')):'')
+}
+function render(){
+
+document.body.classList.toggle('dark',!!dark())
+let labels=['Главная','Расписание','Домашняя работа','Работа над ошибками','Сочинение','Программа и теория','Статистика','Оплата','Профиль','Уведомления','','','Пробники']
+$('aside').innerHTML='<div class="brand"><span class="logo">К</span>Кабинет<br>русского</div>'+[0,1,2,3,4,12,5,6,7,8,9].map(i=>(i===2?'<div class="cap">Обучение</div>':i===7?'<div class="cap">Личное</div>':'')+nav(i,icon(i)+labels[i],page===i?'tab':'')).join('')+''+btn('Выйти','logout()')+''
+let content=[home,lessons,()=>hw(false),errors,essay,program,stats,money,settings,events,null,null,()=>hw(true)][page]()
+$('main').innerHTML='<header><div class="row"><button id="menu" aria-label="Меню" onclick="document.body.classList.toggle(\'open\')">'+icon(11)+'</button>'+head()+'</div><div class="row">'+btn(icon(10),'toggle()','')+nav(9,icon(9),'')+nav(8,avatarUrl?'<img alt="Аватар" src="'+esc(avatarUrl)+'">':esc(d.names[t][0]),'avatar')+'</div></header>'+(page?btn('<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" fill="none"><path d="M20 12H4M12 4L4 12L12 20"/></svg> Назад','backPage()','back'):'')+'<h1>'+(page?labels[page]:esc(d.hello[t]||'Привет, '+d.names[t]+'!')+' <span style="font-size:.65em;color:var(--accent)">♥</span>')+'</h1>'+content
+document.querySelectorAll('header .row:last-child button').forEach((b,i)=>b.setAttribute('aria-label',['Сменить тему','Уведомления','Профиль'][i]))
+}
+clearTimeout(bootTimeout)
+document.body.classList.toggle('dark',dark())
+loginForm()
+const sessionCheck=setupKey?Promise.resolve():load().catch(e=>{
+ const box=document.getElementById('connection')
+ if(box)box.textContent=e.message==='Войдите в кабинет'?'Вход для преподавателя и учеников':'Нет связи с сервером. Обнови страницу или попробуй другую сеть.'
+ if(e.message!=='Войдите в кабинет')msg(e)
+})</script></body></html>
