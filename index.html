@@ -86,6 +86,7 @@ function weekAt(data,date){
 }
 function slot(data,date){
  if(data.calendar?.[date])return data.calendar[date]
+ if(date<today())return
  const rule=weekAt(data,date)
  if(rule.days.includes(new Date(date+'T12:00Z').getUTCDay()))return {time:rule.time,status:'planned'}
 }
@@ -265,12 +266,6 @@ function classFiles(x){
  if(!x?.id)return ''
  return Object.keys(d.files).filter(k=>k.startsWith('lesson-'+x.id+'-')).map(file).join('')
 }
-function topicMaterials(i){
- return Object.entries(d.calendar||{}).filter(([date,x])=>x.topic===i&&x.status!=='cancelled').sort(([a],[b])=>b.localeCompare(a)).map(([date,x])=>{
- const files=classFiles(x)
- return files?'<div class="lessonGroup"><b>Урок · '+dayLabel(date,{day:'numeric',month:'long',year:'numeric'})+'</b>'+files+'</div>':''
- }).join('')
-}
 function lessonPanel(){
  if(calMode==='week'&&t)return editWeek()
  if(calMode==='links'&&t)return editLinks()
@@ -331,8 +326,8 @@ function topicFiles(i){
  const prefix='topic'+i
  return Object.keys(d.files).filter(k=>k===prefix||k.startsWith(prefix+'-')).map(file).join('')
 }
-function topicPicker(i){
- return '<div style="margin:16px 0"><label>Добавить материал · до 6 МБ<input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onchange="pickMaterial(this)"></label><button type="button" class="primary" disabled onclick="saveMaterial(this,'+i+')">Сохранить файл</button> <small role="status" style="display:block;margin-top:8px;overflow-wrap:anywhere">Выбери файл и нажми «Сохранить файл». Старые материалы останутся.</small></div>'
+function topicPicker(i,lesson=false){
+ return '<div style="margin:16px 0"><label>'+(lesson?'Файл этого урока':'Общий материал темы')+' · до 6 МБ<input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onchange="pickMaterial(this)"></label><button type="button" class="primary" disabled onclick="saveMaterial(this,'+i+')">Сохранить файл</button> <small role="status" style="display:block;margin-top:8px;overflow-wrap:anywhere">Выбери файл и нажми «Сохранить файл». Старые материалы останутся.</small></div>'
 }
 function pickMaterial(input){
  const block=input.closest('div'),f=input.files[0],hint=block.querySelector('small')
@@ -344,7 +339,9 @@ function pickMaterial(input){
 function saveMaterial(button,i){
  const block=button.parentElement,input=block.querySelector('input'),hint=block.querySelector('small'),f=input.files[0],owner=sid
  if(!f||button.disabled)return
- const key=input.dataset.key||('topic'+i+'-'+crypto.randomUUID().replaceAll('-','').slice(0,24))
+ const row=button.closest('[data-day]'),lesson=row&&d.calendar?.[row.dataset.day]
+ if(row&&(!lesson?.id||lesson.topic!==i||lesson.status==='cancelled'))return msg('Сначала сохрани дату урока')
+ const key=input.dataset.key||(lesson?'lesson-'+lesson.id+'-'+crypto.randomUUID():'topic'+i+'-'+crypto.randomUUID().replaceAll('-','').slice(0,24))
  input.dataset.key=key
  button.disabled=input.disabled=true
  hint.textContent='Сохраняю… Дождись подтверждения.'
@@ -355,8 +352,8 @@ function saveMaterial(button,i){
   adopt(result)
   if(!d.files[key])throw Error('Не удалось подтвердить загрузку. Обнови страницу и проверь список.')
   input.value=''
-  const listBox=document.getElementById('materials'+i)
-  if(listBox)listBox.innerHTML=topicFiles(i)
+  const listBox=document.getElementById(lesson?'dayFiles'+lesson.id:'materials'+i)
+  if(listBox)listBox.innerHTML=lesson?classFiles(lesson):topicFiles(i)
   hint.textContent='✓ Файл сохранён · '+d.files[key]
   msg(hint.textContent)
  }).catch(e=>{button.disabled=false;hint.textContent='Сохранение не подтверждено. '+e.message;msg(hint.textContent)}).finally(()=>{input.disabled=false})
@@ -371,13 +368,13 @@ function topicDateFields(i,date='',time=''){
 function topicDateChanged(input){
  const box=input.closest('.topicDateEdit'),clock=box.querySelector('input[type=time]')
  if(input.value&&!box.dataset.from&&!clock.dataset.manual)clock.value=weekAt(d,input.value).time
- box.querySelector('small').textContent=!box.dataset.from&&input.value&&input.value<today()?'Прошедший урок будет отмечен как проведённый.':''
+ box.querySelector('small').textContent=input.value&&input.value<today()?'Урок попадёт в архив как проведённый. Отметки оплаты останутся на своих датах.':''
 }
 function topicDates(i){
  const rows=Object.entries(d.calendar||{}).filter(([date,x])=>x.topic===i&&x.status!=='cancelled').sort(([a],[b])=>a.localeCompare(b))
  if(!t&&!rows.length)return ''
- const items=rows.map(([date,x])=>'<div data-day="'+date+'" style="margin:8px 0"><div class="bar"><b>'+dayLabel(date,{day:'numeric',month:'long',year:'numeric'})+' · '+x.time+' МСК</b>'+btn('В календарь →','openTopicDay(this)')+'</div>'+(t?'<details><summary style="cursor:pointer">Изменить дату или время</summary>'+topicDateFields(i,date,x.time)+'</details>':'')+'</div>').join('')
- return '<div class="lessonGroup"><b>Занятия по теме</b>'+items+(t?(rows.length?'<details><summary style="cursor:pointer">+ Добавить ещё урок</summary>'+topicDateFields(i)+'</details>':topicDateFields(i)):'')+'</div>'
+ const items=rows.map(([date,x])=>'<div data-day="'+date+'" style="margin:8px 0"><div class="bar"><b>'+dayLabel(date,{day:'numeric',month:'long',year:'numeric'})+' · '+x.time+' МСК'+(x.status==='held'?' · Проведён':'')+'</b>'+btn('В календарь →','openTopicDay(this)')+'</div>'+(t?'<details><summary style="cursor:pointer">Изменить дату или время</summary>'+topicDateFields(i,date,x.time)+'</details><details><summary>+ Прикрепить файл к уроку</summary>'+topicPicker(i,true)+'</details>':'')+'<div id="dayFiles'+esc(x.id)+'">'+classFiles(x)+'</div></div>').join('')
+ return '<div class="lessonGroup"><b>Уроки по теме</b>'+items+(t?(rows.length?'<details><summary style="cursor:pointer">+ Добавить ещё один урок</summary>'+topicDateFields(i)+'</details>':topicDateFields(i)):'')+'</div>'
 }
 function saveTopicDate(button,i){
  const box=button.closest('.topicDateEdit'),info=box.querySelector('small'),owner=sid
@@ -391,17 +388,17 @@ function saveTopicDate(button,i){
   const old=d.calendar?.[from]
   if(editing&&(!old||old.id!==original?.id||old.topic!==i||old.status==='cancelled'))throw Error('Урок изменился. Проверь календарь.')
   if((!editing||from!==date)&&d.calendar?.[date])throw Error('На эту дату уже есть запись. Открой её в расписании или выбери другой день.')
-  if(editing&&from!==date&&slot(d,date))throw Error('На этот день уже назначен регулярный урок. Выбери свободную дату.')
-  const status=old?.status||(date<today()?'held':'planned')
+  if(editing&&from!==date&&date>=today()&&slot(d,date))throw Error('На этот день уже назначен регулярный урок. Выбери свободную дату.')
+  const status=date<today()?'held':old?.status||'planned'
   const fields={from,date,time,status,topic:i,title:old?.title||'',comment:old?.comment||'',personal:old?.personal||''}
   adopt(await api({op:'calendar',...fields,sid,version}))
   selected=date;month=date.slice(0,7);calMode=''
-  if(page===5){const panel=$('#datesTopic'+i);if(panel)panel.innerHTML=topicDates(i);const group=$('#lessonFiles'+i);if(group)group.innerHTML=topicMaterials(i)}
+  if(page===5){const panel=$('#datesTopic'+i);if(panel)panel.innerHTML=topicDates(i)}
   else if(page===1)render()
   msg('Урок сохранён в календаре · '+date.split('-').reverse().join('.')+' · '+time)
  }).catch(e=>{info.textContent=e.message;msg(e)}).finally(()=>{button.disabled=false})
 }
-function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+'<div id="datesTopic'+i+'">'+topicDates(i)+'</div>'+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+')')+topicPicker(i):'')+'<div id="materials'+i+'">'+topicFiles(i)+'</div><div id="lessonFiles'+i+'">'+topicMaterials(i)+'</div>'+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
+function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+'<div id="datesTopic'+i+'">'+topicDates(i)+'</div>'+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+')')+topicPicker(i):'')+'<div id="materials'+i+'">'+topicFiles(i)+'</div>'+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
 function rename(i){let topics=d.topics.slice();topics[i]=val('top'+i);act('topics',{topics})}
 function mark(date,paid){act('payment',{date,paid})}
 function forget(date){if(confirm('Убрать занятие?'))mark(date,null)}
