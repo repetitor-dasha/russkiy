@@ -78,7 +78,7 @@ const icon=i=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 const btn=(label,act,c='tab')=>'<button class="'+c+'" onclick="'+act+'">'+label+'</button>',nav=(i,label,c)=>btn(label,'go('+i+')',c),card=(title,html)=>'<section><h2>'+title+'</h2>'+html+'</section>',row=(a,b)=>'<div class="bar item"><div>'+a+'</div>'+b+'</div>',pill=a=>'<span class="pill">'+a+'</span>'
 let trail=[]
 function backPage(){const prev=trail.pop()||[0,0];go(prev[0],true);window.scrollTo(0,prev[1])}
-function go(i,back=false){if(!i)trail=[];else if(!back&&i!==page)trail.push([page,window.scrollY||0]);page=i;document.body.classList.remove('open');flush();render();window.scrollTo(0,0)}
+function go(i,back=false){if(!i)trail=[];else if(!back&&i!==page)trail.push([page,window.scrollY||0]);page=i;rememberTab();document.body.classList.remove('open');flush();render();window.scrollTo(0,0)}
 const defaultWeek={days:[1,4],time:'17:00'}
 function weekAt(data,date){
  const start=Object.keys(data.weeks||{}).filter(x=>x<=date).sort().pop()
@@ -93,7 +93,12 @@ function lessonEnd(date,time){return Date.parse(date+'T'+time+':00+03:00')+36000
 const cover='<svg aria-hidden="true" viewBox="0 0 320 240"><g fill="none" stroke="#8edcff" opacity=".5"><circle cx="168" cy="126" r="110"/><circle cx="168" cy="126" r="90"/><circle cx="168" cy="126" r="70"/></g><g transform="rotate(-12 150 110)"><rect x="76" y="59" width="179" height="135" rx="17" fill="#002d87"/><rect x="65" y="48" width="179" height="135" rx="17" fill="#f3fcff"/><path d="M65 84V65Q65 48 82 48H227Q244 48 244 65V84Z" fill="#99defd"/><path stroke="#002d87" stroke-width="10" stroke-linecap="round" d="M106 37V60M203 37V60"/><path stroke="#2378e6" stroke-width="11" stroke-linecap="round" d="M94 112H110M144 112H160M194 112H210M94 147H110M144 147H160"/></g><circle cx="225" cy="161" r="43" fill="#d4fa7d"/><path d="M204 161L219 176 247 146" fill="none" stroke="#0a3994" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 let d,t,page=0,sid,version,list=[],wi=0,ei=0,queue=Promise.resolve(),timer,avatarUrl,expiry
 const setupKey=''
-let sessionToken=''
+const tabKey='russkiy.cabinet.v1'
+function readTab(){try{return JSON.parse(sessionStorage.getItem(tabKey))||{}}catch{return {}}}
+const savedTab=readTab()
+let sessionToken=savedTab.token||''
+function rememberTab(){try{if(sessionToken)sessionStorage.setItem(tabKey,JSON.stringify({token:sessionToken,sid,page}));else sessionStorage.removeItem(tabKey)}catch{}}
+function setSession(value){sessionToken=value;rememberTab()}
 const val=id=>$('#'+id).value
 const dark=()=>{try{return localStorage.getItem('dark')==='1'}catch{return false}}
 function toggle(){localStorage.setItem('dark',dark()?'0':'1');document.body.classList.toggle('dark',dark())}
@@ -105,7 +110,8 @@ async function api(b,file){
  try{
  let r=await fetch(path,{credentials:'omit',redirect:'error',signal:controller.signal,method:'POST',headers:{...(sessionToken?{'X-Session':sessionToken}:{}),'X-Kabinet':'1','Content-Type':file?file.type:'application/json'},body:file||JSON.stringify(b)})
  const newSession=r.headers.get('X-Session')
- if(newSession)sessionToken=newSession==='clear'?'':newSession
+ if(r.status===401)setSession('')
+ else if(newSession)setSession(newSession==='clear'?'':newSession)
  if(r.status===401&&d){location.reload();throw Error('Войдите заново')}
  if(!r.ok)throw Error((await r.json()).error||'Ошибка подключения')
  return await (b.op==='file'?r.blob():r.json())
@@ -129,7 +135,7 @@ function togglePassword(button){
 }
 function loginForm(){
  document.body.classList.add('auth')
- $('main').innerHTML='<div class="gate"><div class="brand"><span class="logo">К</span>Кабинет русского</div><section><h2>'+(setupKey?'Первый вход Дарьи':'Вход в кабинет')+'</h2><form id="auth"><label>Логин<input id="login" placeholder="Логин или почта преподавателя" autocomplete="username" required '+(setupKey?'value="darya" readonly':'')+'></label><label for="password">'+(setupKey?'Придумайте пароль от 12 знаков':'Пароль')+'</label><span class="password-wrap"><input id="password" type="password" minlength="'+(setupKey?12:1)+'" maxlength="128" required autocomplete="'+(setupKey?'new':'current')+'-password">'+eyeButton("password")+'</span><button class="primary">Войти →</button></form></section><small id="connection" role="status">Проверяем связь с сервером…</small></div>'
+ $('main').innerHTML='<div class="gate"><div class="brand"><span class="logo">К</span>Кабинет русского</div><section><h2>'+(setupKey?'Первый вход Дарьи':'Вход в кабинет')+'</h2><form id="auth"><label>Логин<input id="login" placeholder="Логин или почта преподавателя" autocomplete="username" required '+(setupKey?'value="darya" readonly':'')+'></label><label for="password">'+(setupKey?'Придумайте пароль от 12 знаков':'Пароль')+'</label><span class="password-wrap"><input id="password" type="password" minlength="'+(setupKey?12:1)+'" maxlength="128" required autocomplete="'+(setupKey?'new':'current')+'-password">'+eyeButton("password")+'</span><button class="primary">Войти →</button></form></section><small id="connection" role="status">Вход для преподавателя и учеников</small></div>'
  $('#auth').onsubmit=async ev=>{ev.preventDefault()
  const submit=ev.currentTarget.querySelector('.primary')
  if(submit.disabled)return
@@ -147,13 +153,13 @@ async function createStudent(){try{
 function adopt(r){const old=sid===r.sid?d:null;d=r.data;if(old&&d)for(let e of d.essays)e.temp=old.essays.find(a=>a.id===e.id)?.temp;t=Number(r.teacher);version=r.version;sid=r.sid;list=r.list
  if(d)d.names=[d.name,'Дарья']
 }
-async function load(id){
+async function load(id,section=0){
  flush();await queue
  const r=await api({op:'read',sid:id})
  adopt(r);document.body.classList.remove('auth')
  selected=month=calMode='';wi=ei=0
  if(!d){document.body.classList.add('auth');$('main').innerHTML='<div class="gate"><h1>Привет, Дарья!</h1>'+accounts()+btn('Выйти','logout()')+'</div>';return}
- go(0);refreshAvatar()
+ go(section);refreshAvatar()
 }
 async function refreshAvatar(){
  if(avatarUrl)URL.revokeObjectURL(avatarUrl);avatarUrl=null
@@ -161,7 +167,7 @@ async function refreshAvatar(){
  if(d.files[k]){const blob=await api({op:'file',key:k,sid});if(owner!==sid)return;avatarUrl=URL.createObjectURL(blob)}
  if($('.avatar'))$('.avatar').innerHTML=avatarUrl?'<img alt="Аватар" src="'+avatarUrl+'">':esc(d.names[t][0])
 }
-async function logout(){await queue;await api({op:'logout'});location.replace('./')}
+async function logout(){try{await queue;await api({op:'logout'})}finally{setSession('');location.replace('./')}}
 function act(op,fields={},redraw=true,file,after){
  const owner=sid
  queue=queue.then(async()=>{
@@ -321,7 +327,41 @@ function lessons(){
  month=month||selected.slice(0,7)
  return '<div class="bar caltools">'+(t?btn('Изменить график',"panelMode('week')")+btn('Ссылки на занятия',"panelMode('links')"):'')+'</div><p>'+(t?'Выбери день, чтобы добавить, перенести или отменить урок и прикрепить материалы.':'Выбери урок, чтобы увидеть материалы.')+' Время московское.</p><div class="calendarLayout">'+calendarGrid()+'<div id="lessonPanel">'+lessonPanel()+'</div></div>'
 }
-function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+')')+upload('topic'+i):'')+file('topic'+i)+topicMaterials(i)+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
+function topicFiles(i){
+ const prefix='topic'+i
+ return Object.keys(d.files).filter(k=>k===prefix||k.startsWith(prefix+'-')).map(file).join('')
+}
+function topicPicker(i){
+ return '<div style="margin:16px 0"><label>Добавить материал · до 6 МБ<input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onchange="pickMaterial(this)"></label><button type="button" class="primary" disabled onclick="saveMaterial(this,'+i+')">Сохранить файл</button> <small role="status" style="display:block;margin-top:8px;overflow-wrap:anywhere">Выбери файл и нажми «Сохранить файл». Старые материалы останутся.</small></div>'
+}
+function pickMaterial(input){
+ const block=input.closest('div'),f=input.files[0],hint=block.querySelector('small')
+ const error=!f?'Выбери файл':!f.size?'Файл пуст':f.size>6000000?'Слишком большой файл. Можно до 6 МБ.':''
+ block.querySelector('button').disabled=!!error
+ input.dataset.key=''
+ hint.textContent=error||'Файл выбран, но ещё не сохранён.'
+}
+function saveMaterial(button,i){
+ const block=button.parentElement,input=block.querySelector('input'),hint=block.querySelector('small'),f=input.files[0],owner=sid
+ if(!f||button.disabled)return
+ const key=input.dataset.key||('topic'+i+'-'+crypto.randomUUID().replaceAll('-','').slice(0,24))
+ input.dataset.key=key
+ button.disabled=input.disabled=true
+ hint.textContent='Сохраняю… Дождись подтверждения.'
+ flush()
+ queue=queue.then(async()=>{
+  if(owner!==sid)return
+  const result=await api({op:'upload',file:key,name:f.name,sid:owner,version},f)
+  adopt(result)
+  if(!d.files[key])throw Error('Не удалось подтвердить загрузку. Обнови страницу и проверь список.')
+  input.value=''
+  const listBox=document.getElementById('materials'+i)
+  if(listBox)listBox.innerHTML=topicFiles(i)
+  hint.textContent='✓ Файл сохранён · '+d.files[key]
+  msg(hint.textContent)
+ }).catch(e=>{button.disabled=false;hint.textContent='Сохранение не подтверждено. '+e.message;msg(hint.textContent)}).finally(()=>{input.disabled=false})
+}
+function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+')')+topicPicker(i):'')+'<div id="materials'+i+'">'+topicFiles(i)+'</div>'+topicMaterials(i)+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
 function rename(i){let topics=d.topics.slice();topics[i]=val('top'+i);act('topics',{topics})}
 function mark(date,paid){act('payment',{date,paid})}
 function forget(date){if(confirm('Убрать занятие?'))mark(date,null)}
@@ -407,8 +447,9 @@ document.querySelectorAll('header .row:last-child button').forEach((b,i)=>b.setA
 }
 clearTimeout(bootTimeout)
 document.body.classList.toggle('dark',dark())
-loginForm()
-const sessionCheck=setupKey?Promise.resolve():load().catch(e=>{
+if(!sessionToken||setupKey)loginForm()
+const sessionCheck=setupKey||!sessionToken?Promise.resolve():load(savedTab.sid,[0,1,2,3,4,5,6,7,8,9,12].includes(savedTab.page)?savedTab.page:0).catch(e=>{
+ loginForm()
  const box=document.getElementById('connection')
  if(box)box.textContent=e.message==='Войдите в кабинет'?'Вход для преподавателя и учеников':'Нет связи с сервером. Обнови страницу или попробуй другую сеть.'
  if(e.message!=='Войдите в кабинет')msg(e)
