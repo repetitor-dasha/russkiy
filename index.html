@@ -104,20 +104,56 @@ const val=id=>$('#'+id).value
 const dark=()=>{try{return localStorage.getItem('dark')==='1'}catch{return false}}
 function toggle(){localStorage.setItem('dark',dark()?'0':'1');document.body.classList.toggle('dark',dark())}
 function msg(e){let box=$('#message');box.textContent=e.message||e;box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,6500)}
-async function api(b,file){
- const path='https://vtnyadtbhaohncwsnjhl.supabase.co/functions/v1/kabinet'+(file?'?'+new URLSearchParams(b):'')
- const controller=new AbortController()
- const limit=setTimeout(()=>controller.abort(),file||b.op==='file'?90000:15000)
+async function sendAttachment(b,file){
+ const size=196608,total=file.size,count=Math.ceil(total/size)
+ if(!total||total>(b.file.startsWith('avatar')?500000:6000000))throw Error(b.file.startsWith('avatar')?'Выбери фото до 500 КБ':'Выбери непустой файл до 6 МБ')
+ const formats={pdf:'application/pdf',png:'image/png',jpeg:'image/jpeg',jpg:'image/jpeg',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}
+ const mime=formats[file.name.split('.').pop().toLowerCase()]||file.type
+ if(!Object.values(formats).includes(mime))throw Error('Поддерживаются PDF, Word, JPG, PNG и WebP')
+ const meta={...b,transfer:crypto.randomUUID(),mime,total}
  try{
- let r=await fetch(path,{credentials:'omit',redirect:'error',signal:controller.signal,method:'POST',headers:{...(sessionToken?{'X-Session':sessionToken}:{}),'X-Kabinet':'1','Content-Type':file?file.type:'application/json'},body:file||JSON.stringify(b)})
+  for(let index=0;index<count;index++){
+   const bytes=new Uint8Array(await file.slice(index*size,(index+1)*size).arrayBuffer())
+   let text=''
+   for(let j=0;j<bytes.length;j+=8192)text+=String.fromCharCode(...bytes.subarray(j,j+8192))
+   const chunk=btoa(text)
+   for(let attempt=0;attempt<3;attempt++){
+    msg((attempt?'Повторная отправка':'Загрузка')+' · '+(index+1)+' из '+count)
+    try{
+     const result=await api({...meta,index,chunk})
+     if(result.data)return result
+     if(result.part!==index||index===count-1)throw Error('Не удалось подтвердить загрузку')
+     break
+    }catch(e){
+     if(!e.retry||attempt===2)throw e
+     await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)))
+    }
+   }
+  }
+ }catch(e){
+  if(sessionToken){
+   const saved=await api({...meta,probe:true}).catch(()=>null)
+   if(saved?.data)return saved
+   if(saved?.pending&&count>1)await api({...meta,discard:true}).catch(()=>{})
+  }
+  throw e
+ }
+}
+async function api(b,file){
+ if(file)return sendAttachment(b,file)
+ const path='https://vtnyadtbhaohncwsnjhl.supabase.co/functions/v1/kabinet'
+ const controller=new AbortController()
+ const limit=setTimeout(()=>controller.abort(),b.chunk||b.op==='file'?90000:15000)
+ try{
+ let r=await fetch(path,{credentials:'omit',redirect:'error',signal:controller.signal,method:'POST',headers:{...(sessionToken?{'X-Session':sessionToken}:{}),'X-Kabinet':'1','Content-Type':'application/json'},body:JSON.stringify(b)})
  const newSession=r.headers.get('X-Session')
  if(r.status===401)setSession('')
  else if(newSession)setSession(newSession==='clear'?'':newSession)
  if(r.status===401&&d){location.reload();throw Error('Войдите заново')}
- if(!r.ok)throw Error((await r.json()).error||'Ошибка подключения')
+ if(!r.ok){const err=await r.json().catch(()=>({}));throw Object.assign(Error(err.error||('Ошибка сервера · '+r.status)),{retry:[408,429,500,502,503,504].includes(r.status)})}
  return await (b.op==='file'?r.blob():r.json())
  }catch(e){
- if(controller.signal.aborted||e instanceof TypeError||e instanceof SyntaxError)throw Error('Сервер не ответил. Проверь интернет и обнови страницу.')
+ if(controller.signal.aborted||e instanceof TypeError||e instanceof SyntaxError)throw Object.assign(Error(controller.signal.aborted?'Истекло время ожидания ответа сервера.':'Соединение прервалось. Проверь интернет и список файлов.'),{retry:true})
  throw e
  }finally{clearTimeout(limit)}
 }
@@ -175,7 +211,7 @@ function act(op,fields={},redraw=true,file,after){
   if(sid!==owner)return
   const r=await api({op,...fields,sid,version},file)
   adopt(r)
-  if(after)after();if(redraw)render()
+  if(after)after();if(redraw)render();if(file)msg('Файл сохранён')
   if(op==='upload'&&fields.file.startsWith('avatar'))await refreshAvatar()
   if(!redraw&&$('#saved'))$('#saved').textContent='Черновик сохранён'
  }).catch(msg)
@@ -318,7 +354,7 @@ async function saveCalendar(button){
   }
  }).catch(e=>msg((saved?'Сохранено файлов '+stage+' из '+files.length+'. ':'')+e.message)).finally(()=>{
   if(owner!==sid)return
-  if(saved&&page===1){selected=fields.date;month=selected.slice(0,7);render();if(stage===files.length)$('#calInfo').textContent=files.length?'Урок и файлы сохранены':'Урок сохранён'}
+  if(saved&&page===1){selected=fields.date;month=selected.slice(0,7);render();if(stage===files.length){$('#calInfo').textContent=files.length?'Урок и файлы сохранены':'Урок сохранён';msg($('#calInfo').textContent)}}
   else{info.textContent='';document.querySelectorAll('.lessonform button').forEach(el=>el.disabled=false)}
  })
  await queue
