@@ -104,56 +104,100 @@ const val=id=>$('#'+id).value
 const dark=()=>{try{return localStorage.getItem('dark')==='1'}catch{return false}}
 function toggle(){localStorage.setItem('dark',dark()?'0':'1');document.body.classList.toggle('dark',dark())}
 function msg(e){let box=$('#message');box.textContent=e.message||e;box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,6500)}
+const channels=['https://vtnyadtbhaohncwsnjhl.supabase.co/functions/v1/kabinet','https://kabinet-russkogo.netlify.app/api?russkiy']
+let channel=0,readyPaths=new Set(),lastTest=0
+async function testPath(i,size=0){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),size?12500:6500),start=performance.now()
+ try{
+  const res=await fetch(channels[i],{method:'POST',credentials:'omit',redirect:'error',headers:{'X-Kabinet':'1','Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({op:'ping',sample:'x'.repeat(size)})})
+  const r=await res.json()
+  if(!res.ok||r.ready!=='cabinet30'||r.received!==size)throw Error('Нет подтверждения')
+  readyPaths.add(i);return {i,ms:Math.round(performance.now()-start)}
+ }finally{clearTimeout(timer)}
+}
+async function choosePath(size=0){
+ const tries=channels.map((_,i)=>testPath(i,size))
+ try{const first=await Promise.any(tries);channel=first.i;if(size)lastTest=Date.now()}catch{if(size)throw Error('Не удалось передать тестовый блок. Файл остался на устройстве.')}
+}
+const connected=choosePath()
+async function checkConnection(button){
+ button.disabled=true;const box=$('#connection');box.textContent='Проверяем передачу 256 КБ без личных данных…'
+ const results=await Promise.allSettled(channels.map((_,i)=>testPath(i,262144)))
+ const ok=results.filter(r=>r.status==='fulfilled').map(r=>r.value).sort((a,b)=>a.ms-b.ms)
+ if(ok.length){channel=ok[0].i;lastTest=Date.now()}
+ box.textContent=results.map((r,i)=>(i?'Резервный':'Прямой')+' — '+(r.status==='fulfilled'?r.value.ms+' мс':'нет ответа')).join(' · ')
+ button.disabled=false
+}
 async function sendAttachment(b,file){
  const size=196608,total=file.size,count=Math.ceil(total/size)
  if(!total||total>(b.file.startsWith('avatar')?500000:6000000))throw Error(b.file.startsWith('avatar')?'Выбери фото до 500 КБ':'Выбери непустой файл до 6 МБ')
  const formats={pdf:'application/pdf',png:'image/png',jpeg:'image/jpeg',jpg:'image/jpeg',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}
  const mime=formats[file.name.split('.').pop().toLowerCase()]||file.type
  if(!Object.values(formats).includes(mime))throw Error('Поддерживаются PDF, Word, JPG, PNG и WebP')
- const meta={...b,transfer:crypto.randomUUID(),mime,total}
- try{
-  for(let index=0;index<count;index++){
-   const bytes=new Uint8Array(await file.slice(index*size,(index+1)*size).arrayBuffer())
-   let text=''
-   for(let j=0;j<bytes.length;j+=8192)text+=String.fromCharCode(...bytes.subarray(j,j+8192))
-   const chunk=btoa(text)
-   for(let attempt=0;attempt<3;attempt++){
-    msg((attempt?'Повторная отправка':'Загрузка')+' · '+(index+1)+' из '+count)
-    try{
-     const result=await api({...meta,index,chunk})
-     if(result.data)return result
-     if(result.part!==index||index===count-1)throw Error('Не удалось подтвердить загрузку')
-     break
-    }catch(e){
-     if(!e.retry||attempt===2)throw e
-     await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)))
-    }
+ const meta={...b,transfer:crypto.randomUUID(),mime,total,fast:true}
+ await connected
+ if(Date.now()-lastTest>300000){msg('Проверяю соединение…');await choosePath(Math.min(total,262144))}
+ let done=0,stopped=false
+ function resolveReceipt(result){
+  if(result.data)return result
+  if(result.attached===b.file&&result.sid===sid&&result.version===b.version+1)return {sid,version:result.version,teacher:t,list,data:{...d,files:{...d.files,[b.file]:result.name}}}
+ }
+ async function part(index){
+  const bytes=new Uint8Array(await file.slice(index*size,(index+1)*size).arrayBuffer())
+  let text=''
+  for(let j=0;j<bytes.length;j+=8192)text+=String.fromCharCode(...bytes.subarray(j,j+8192))
+  const chunk=btoa(text)
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    const result=await api({...meta,index,chunk}),saved=resolveReceipt(result)
+    if(saved)return saved
+    if(result.part!==index||index===count-1)throw Error('Сервер не подтвердил сохранение')
+    done++;msg('Загрузка · '+Math.round(done/count*100)+'%');return
+   }catch(e){
+    if(!e.retry||attempt)throw e
+    msg('Повторяю часть '+(index+1)+' из '+count)
    }
   }
+ }
+ try{
+  msg('Загрузка · 0%')
+  if(count>1)await part(0)
+  let next=1
+  async function worker(){while(!stopped&&next<count-1){try{await part(next++)}catch(e){stopped=true;throw e}}}
+  const workers=await Promise.allSettled([worker(),worker(),worker()])
+  const failed=workers.find(x=>x.status==='rejected');if(failed)throw failed.reason
+  msg('Сохраняю файл…');return await part(count-1)
  }catch(e){
   if(sessionToken){
-   const saved=await api({...meta,probe:true}).catch(()=>null)
-   if(saved?.data)return saved
-   if(saved?.pending&&count>1)await api({...meta,discard:true}).catch(()=>{})
+   const receipt=await api({...meta,probe:true}).catch(()=>null)
+   if(receipt?.data)return receipt
+   if(receipt?.pending&&count>1)api({...meta,discard:true}).catch(()=>{})
   }
   throw e
  }
 }
-async function api(b,file){
+async function api(b,file,again=true){
  if(file)return sendAttachment(b,file)
- const path='https://vtnyadtbhaohncwsnjhl.supabase.co/functions/v1/kabinet'
+ await connected
+ const route=channel,path=channels[route],sessionAtStart=sessionToken
  const controller=new AbortController()
- const limit=setTimeout(()=>controller.abort(),b.chunk||b.op==='file'?90000:15000)
+ const limit=setTimeout(()=>controller.abort(),b.op==='file'?35000:b.chunk?(b.index===Math.ceil(b.total/196608)-1?30000:12500):12000)
  try{
  let r=await fetch(path,{credentials:'omit',redirect:'error',signal:controller.signal,method:'POST',headers:{...(sessionToken?{'X-Session':sessionToken}:{}),'X-Kabinet':'1','Content-Type':'application/json'},body:JSON.stringify(b)})
  const newSession=r.headers.get('X-Session')
+ if(r.status===401&&sessionAtStart!==sessionToken&&sessionToken&&again)return api(b,null,false)
  if(r.status===401)setSession('')
  else if(newSession)setSession(newSession==='clear'?'':newSession)
  if(r.status===401&&d){location.reload();throw Error('Войдите заново')}
  if(!r.ok){const err=await r.json().catch(()=>({}));throw Object.assign(Error(err.error||('Ошибка сервера · '+r.status)),{retry:[408,429,500,502,503,504].includes(r.status)})}
  return await (b.op==='file'?r.blob():r.json())
  }catch(e){
- if(controller.signal.aborted||e instanceof TypeError||e instanceof SyntaxError)throw Object.assign(Error(controller.signal.aborted?'Истекло время ожидания ответа сервера.':'Соединение прервалось. Проверь интернет и список файлов.'),{retry:true})
+ const interrupted=controller.signal.aborted||e instanceof TypeError||e instanceof SyntaxError
+ if(interrupted||e.retry){
+  if(route===channel&&readyPaths.has(1-route))channel=1-route
+  if(again&&route!==channel&&['login','read','file'].includes(b.op))return api(b,null,false)
+ }
+ if(interrupted)throw Object.assign(Error(controller.signal.aborted?'Истекло время ожидания ответа сервера.':'Соединение прервалось. Проверь интернет и список файлов.'),{retry:true})
  throw e
  }finally{clearTimeout(limit)}
 }
@@ -172,13 +216,13 @@ function togglePassword(button){
 }
 function loginForm(){
  document.body.classList.add('auth')
- $('main').innerHTML='<div class="gate"><div class="brand"><span class="logo">К</span>Кабинет русского</div><section><h2>'+(setupKey?'Первый вход Дарьи':'Вход в кабинет')+'</h2><form id="auth"><label>Логин<input id="login" placeholder="Логин или почта преподавателя" autocomplete="username" required '+(setupKey?'value="darya" readonly':'')+'></label><label for="password">'+(setupKey?'Придумайте пароль от 12 знаков':'Пароль')+'</label><span class="password-wrap"><input id="password" type="password" minlength="'+(setupKey?12:1)+'" maxlength="128" required autocomplete="'+(setupKey?'new':'current')+'-password">'+eyeButton("password")+'</span><button class="primary">Войти →</button></form></section><small id="connection" role="status">Вход для преподавателя и учеников</small></div>'
+ $('main').innerHTML='<div class="gate"><div class="brand"><span class="logo">К</span>Кабинет русского</div><section><h2>'+(setupKey?'Первый вход Дарьи':'Вход в кабинет')+'</h2><form id="auth"><label>Логин<input id="login" placeholder="Логин или почта преподавателя" autocomplete="username" required '+(setupKey?'value="darya" readonly':'')+'></label><label for="password">'+(setupKey?'Придумайте пароль от 12 знаков':'Пароль')+'</label><span class="password-wrap"><input id="password" type="password" minlength="'+(setupKey?12:1)+'" maxlength="128" required autocomplete="'+(setupKey?'new':'current')+'-password">'+eyeButton("password")+'</span><button class="primary">Войти →</button></form></section><small id="connection" role="status">Вход для преподавателя и учеников</small><div><button type="button" class="tab" onclick="checkConnection(this)">Проверить соединение</button></div></div>'
  $('#auth').onsubmit=async ev=>{ev.preventDefault()
  const submit=ev.currentTarget.querySelector('.primary')
  if(submit.disabled)return
  submit.disabled=true
  submit.textContent='Входим…'
- try{await sessionCheck;if(!document.contains(submit))return;let p={login:val('login').trim(),password:val('password')};if(setupKey)await api({op:'setup',key:setupKey,...p});await api({op:'login',...p});await load()}catch(e){msg(e)}finally{submit.disabled=false;submit.textContent='Войти →'}}
+ try{await sessionCheck;if(!document.contains(submit))return;let p={login:val('login').trim(),password:val('password')};if(setupKey)await api({op:'setup',key:setupKey,...p});const initial=await api({op:'login',...p,open:true});await load(undefined,0,initial)}catch(e){msg(e)}finally{submit.disabled=false;submit.textContent='Войти →'}}
 }
 function accounts(){
  return card('Новый ученик','<label>Имя<input id="person" placeholder="Имя ученика"></label><label>Логин латиницей<input id="student" autocomplete="off"></label><label for="pass">Пароль от 12 знаков</label><span class="password-wrap"><input type="password" id="pass" minlength="12" maxlength="128" autocomplete="new-password">'+eyeButton("pass")+'</span>'+btn('Создать аккаунт','createStudent()','primary'))
@@ -187,16 +231,16 @@ async function createStudent(){try{
  let result=await api({op:'create',name:val('person').trim(),login:val('student').trim(),password:val('pass')})
  await load(result.sid)
 }catch(e){msg(e)}}
-function adopt(r){const old=sid===r.sid?d:null;d=r.data;if(old&&d)for(let e of d.essays)e.temp=old.essays.find(a=>a.id===e.id)?.temp;t=Number(r.teacher);version=r.version;sid=r.sid;list=r.list
+function adopt(r){const old=sid===r.sid?d:null;d=r.data;if(old&&d)for(let e of d.essays)e.temp=old.essays.find(a=>a.id===e.id)?.temp;t=Number(r.teacher);version=r.version;sid=r.sid;list=r.list??list
  if(d)d.names=[d.name,'Дарья']
 }
-async function load(id,section=0){
+async function load(id,section=0,initial){
  flush();await queue
- const r=await api({op:'read',sid:id})
+ const r=initial?.teacher!==undefined?initial:await api({op:'read',sid:id})
  adopt(r);document.body.classList.remove('auth')
  selected=month=calMode='';wi=ei=0
  if(!d){document.body.classList.add('auth');$('main').innerHTML='<div class="gate"><h1>Привет, Дарья!</h1>'+accounts()+btn('Выйти','logout()')+'</div>';return}
- go(section);refreshAvatar()
+ go(section);refreshAvatar().catch(()=>{})
 }
 async function refreshAvatar(){
  if(avatarUrl)URL.revokeObjectURL(avatarUrl);avatarUrl=null
