@@ -103,7 +103,7 @@ function setSession(value){sessionToken=value;rememberTab()}
 const val=id=>$('#'+id).value
 const dark=()=>{try{return localStorage.getItem('dark')==='1'}catch{return false}}
 function toggle(){localStorage.setItem('dark',dark()?'0':'1');document.body.classList.toggle('dark',dark())}
-function msg(e){let box=$('#message');box.textContent=e.message||e;box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,6500)}
+function msg(e,kind=''){let box=$('#message');box.textContent=e.message||e;const ok=kind==='ok'||/^(✓|Файл сохранён|Урок сохранён|Урок и файлы сохранены)/.test(box.textContent);box.style.background=kind==='upload'?'#174fbc':ok?'#116139':'#923b34';box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,kind==='upload'?40000:6500)}
 const channels=['https://vtnyadtbhaohncwsnjhl.supabase.co/functions/v1/kabinet','https://kabinet-russkogo.netlify.app/api?russkiy']
 let channel=0,readyPaths=new Set(),lastTest=0
 async function testPath(i,size=0){
@@ -136,7 +136,7 @@ async function sendAttachment(b,file){
  if(!Object.values(formats).includes(mime))throw Error('Поддерживаются PDF, Word, JPG, PNG и WebP')
  const meta={...b,transfer:crypto.randomUUID(),mime,total,fast:true}
  await connected
- if(Date.now()-lastTest>300000){msg('Проверяю соединение…');await choosePath(Math.min(total,262144))}
+ if(Date.now()-lastTest>300000){msg('Проверяю соединение…','upload');await choosePath(Math.min(total,262144))}
  let done=0,stopped=false
  function resolveReceipt(result){
   if(result.data)return result
@@ -152,21 +152,21 @@ async function sendAttachment(b,file){
     const result=await api({...meta,index,chunk}),saved=resolveReceipt(result)
     if(saved)return saved
     if(result.part!==index||index===count-1)throw Error('Сервер не подтвердил сохранение')
-    done++;msg('Загрузка · '+Math.round(done/count*100)+'%');return
+    done++;msg('Загружаю файл · '+Math.floor(Math.min(done*size,total)/total*100)+'%','upload');return
    }catch(e){
     if(!e.retry||attempt)throw e
-    msg('Повторяю часть '+(index+1)+' из '+count)
+    msg('Продолжаю загрузку файла…','upload')
    }
   }
  }
  try{
-  msg('Загрузка · 0%')
+  msg('Загружаю файл · 0%','upload')
   if(count>1)await part(0)
   let next=1
   async function worker(){while(!stopped&&next<count-1){try{await part(next++)}catch(e){stopped=true;throw e}}}
   const workers=await Promise.allSettled([worker(),worker(),worker()])
   const failed=workers.find(x=>x.status==='rejected');if(failed)throw failed.reason
-  msg('Сохраняю файл…');return await part(count-1)
+  msg('Сохраняю файл…','upload');return await part(count-1)
  }catch(e){
   if(sessionToken){
    const receipt=await api({...meta,probe:true}).catch(()=>null)
@@ -427,6 +427,9 @@ function saveMaterial(button,i){
  if(!f||button.disabled)return
  const row=button.closest('[data-day]'),lesson=row&&d.calendar?.[row.dataset.day]
  if(row&&(!lesson?.id||lesson.topic!==i||lesson.status==='cancelled'))return msg('Сначала сохрани дату урока')
+ const shared='topic'+i
+ const duplicate=Object.keys(d.files).some(k=>(lesson?k.startsWith('lesson-'+lesson.id+'-'):k===shared||k.startsWith(shared+'-'))&&d.files[k]===f.name)
+ if(duplicate&&!confirm('Здесь уже есть файл с таким названием. Добавить ещё один экземпляр?'))return
  const key=input.dataset.key||(lesson?'lesson-'+lesson.id+'-'+crypto.randomUUID():'topic'+i+'-'+crypto.randomUUID().replaceAll('-','').slice(0,24))
  input.dataset.key=key
  button.disabled=input.disabled=true
@@ -441,7 +444,9 @@ function saveMaterial(button,i){
   const listBox=document.getElementById(lesson?'dayFiles'+lesson.id:'materials'+i)
   if(listBox)listBox.innerHTML=lesson?classFiles(lesson):topicFiles(i)
   hint.textContent='✓ Файл сохранён · '+d.files[key]
-  msg(hint.textContent)
+  hint.style.color='var(--accent)'
+  msg('✓ Файл сохранён · '+(lesson?'Вложения урока':'Общие материалы темы'),'ok')
+  if(listBox&&page===5){const item=Array.from(listBox.querySelectorAll('[data-key]')).find(el=>el.dataset.key===key)?.closest('.attachment');if(item){item.style.outline='2px solid #16a364';item.style.borderRadius='14px';item.scrollIntoView({block:'nearest'})}}
  }).catch(e=>{button.disabled=false;hint.textContent='Сохранение не подтверждено. '+e.message;msg(hint.textContent)}).finally(()=>{input.disabled=false})
 }
 function openTopicDay(button){
