@@ -412,8 +412,8 @@ function topicFiles(i){
  const prefix='topic'+i
  return Object.keys(d.files).filter(k=>k===prefix||k.startsWith(prefix+'-')).map(file).join('')
 }
-function topicPicker(i,lesson=false){
- return '<div style="margin:16px 0"><label>'+(lesson?'Файл этого урока':'Общий материал темы')+' · до 6 МБ<input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onchange="pickMaterial(this)"></label><button type="button" class="primary" disabled onclick="saveMaterial(this,'+i+')">Сохранить файл</button> <small role="status" style="display:block;margin-top:8px;overflow-wrap:anywhere">Выбери файл и нажми «Сохранить файл». Старые материалы останутся.</small></div>'
+function topicPicker(i){
+ return '<div style="margin:16px 0"><label>Материал темы · до 6 МБ<input type="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp" onchange="pickMaterial(this)"></label><button type="button" class="primary" disabled onclick="saveMaterial(this,'+i+')">Сохранить файл</button> <small role="status" style="display:block;margin-top:8px;overflow-wrap:anywhere">После сохранения файл появится во всех уроках этой темы.</small></div>'
 }
 function pickMaterial(input){
  const block=input.closest('div'),f=input.files[0],hint=block.querySelector('small')
@@ -464,7 +464,7 @@ function topicDateChanged(input){
 function topicDates(i){
  const rows=Object.entries(d.calendar||{}).filter(([date,x])=>x.topic===i&&x.status!=='cancelled').sort(([a],[b])=>a.localeCompare(b))
  if(!t&&!rows.length)return ''
- const items=rows.map(([date,x])=>'<div data-day="'+date+'" style="margin:8px 0"><div class="bar"><b>'+dayLabel(date,{day:'numeric',month:'long',year:'numeric'})+' · '+x.time+' МСК'+(x.status==='held'?' · Проведён':'')+'</b>'+btn('В календарь →','openTopicDay(this)')+'</div>'+(t?'<details><summary style="cursor:pointer">Изменить дату или время</summary>'+topicDateFields(i,date,x.time)+'</details><details><summary>+ Прикрепить файл к уроку</summary>'+topicPicker(i,true)+'</details>':'')+'<div id="dayFiles'+esc(x.id)+'">'+classFiles(x)+'</div></div>').join('')
+ const items=rows.map(([date,x])=>'<div data-day="'+date+'" style="margin:8px 0"><div class="bar"><b>'+dayLabel(date,{day:'numeric',month:'long',year:'numeric'})+' · '+x.time+' МСК'+(x.status==='held'?' · Проведён':'')+'</b>'+btn('В календарь →','openTopicDay(this)')+'</div>'+(t?'<details><summary style="cursor:pointer">Изменить дату или время</summary>'+topicDateFields(i,date,x.time)+'</details>':'')+'<div id="dayFiles'+esc(x.id)+'">'+classFiles(x)+'</div></div>').join('')
  return '<div class="lessonGroup"><b>Уроки по теме</b>'+items+(t?(rows.length?'<details><summary style="cursor:pointer">+ Добавить ещё один урок</summary>'+topicDateFields(i)+'</details>':topicDateFields(i)):'')+'</div>'
 }
 function saveTopicDate(button,i){
@@ -489,8 +489,35 @@ function saveTopicDate(button,i){
   msg('Урок сохранён в календаре · '+date.split('-').reverse().join('.')+' · '+time)
  }).catch(e=>{info.textContent=e.message;msg(e)}).finally(()=>{button.disabled=false})
 }
-function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+'<div id="datesTopic'+i+'">'+topicDates(i)+'</div>'+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+')')+topicPicker(i):'')+'<div id="materials'+i+'">'+topicFiles(i)+'</div>'+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
-function rename(i){let topics=d.topics.slice();topics[i]=val('top'+i);act('topics',{topics})}
+function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+'<div id="datesTopic'+i+'">'+topicDates(i)+'</div>'+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+',this)')+'<small id="titleStatus'+i+'" role="status" style="display:block"></small>'+topicPicker(i):'')+'<div id="materials'+i+'">'+topicFiles(i)+'</div>'+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
+function rename(i,button){
+ const input=$('#top'+i),title=input.value.trim(),owner=sid,info=$('#titleStatus'+i)
+ if(!title){info.textContent='Введи название темы';return}
+ if(button.disabled)return
+ button.disabled=true;info.textContent='Сохраняю…'
+ flush()
+ queue=queue.then(async()=>{
+  if(sid!==owner)return
+  const payload={op:'renameTopic',index:i,title,sid,version,fast:true}
+  let result
+  try{result=await api(payload)}catch(e){
+   if(!e.retry)throw e
+   info.textContent='Проверяю, сохранилось ли название…'
+   try{result=await api(payload)}catch(next){
+    if(!next.retry)throw next
+    const check=await api({op:'read',sid})
+    if(check.data?.topics[i]!==title)throw Error('Название не подтверждено. Нажми «Сохранить название» ещё раз.')
+    adopt(check);result={title,index:i,sid,version}
+   }
+  }
+  if(owner!==sid||result.sid!==owner||result.title!==title||result.index!==i)throw Error('Не удалось подтвердить название')
+  version=result.version;d.topics[i]=title
+  const heading=$('#top'+i)?.closest('section')?.querySelector('h2')
+  if(heading)heading.textContent=(i+1)+'. '+title
+  info.textContent=input.value.trim()===title?'✓ Название сохранено':'Есть несохранённые изменения'
+  msg('✓ Название сохранено · '+title,'ok')
+ }).catch(e=>{info.textContent=e.message;msg(e)}).finally(()=>{button.disabled=false})
+}
 function mark(date,paid){act('payment',{date,paid})}
 function forget(date){if(confirm('Убрать занятие?'))mark(date,null)}
 const stat=w=>w.result?'Выполнено':w.started||w.answers?.some(Boolean)||w.begun?'В процессе':'Не начато'
