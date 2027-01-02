@@ -328,7 +328,7 @@ function calendarGrid(){
   const cls=['day',x?.status||'',date===today()?'now':'',date===selected?'chosen':''].join(' ')
   cells+='<button class="'+cls+'" aria-pressed="'+(date===selected)+'" aria-label="'+esc(dayLabel(date)+' '+label)+'" onclick="selectDay(\''+date+'\')">'+Number(date.slice(8))+'<span>'+label+'</span></button>'
  }
- return '<section class="month"><div class="bar">'+btn('‹','moveMonth(-1)','arrow')+'<h2>'+dayLabel(start,{month:'long',year:'numeric'})+'</h2>'+btn('›','moveMonth(1)','arrow')+'</div><div class="dates">'+weekdays.map(day=>'<small>'+day+'</small>').join('')+cells+'</div><div class="legend">'+btn('Сегодня','selectDay(today())')+'<span>🔵 Урок</span><span>🟢 Проведён</span></div></section>'
+ return '<section class="month"><div class="bar">'+btn('‹','moveMonth(-1)','arrow')+'<h2>'+dayLabel(start,{month:'long',year:'numeric'})+'</h2>'+btn('›','moveMonth(1)','arrow')+'</div><div class="dates">'+weekdays.map(day=>'<small>'+day+'</small>').join('')+cells+'</div><div class="legend">'+btn('Сегодня','selectDay(today())')+'<span>🔵 По расписанию</span><span>🟢 Проведён</span></div></section>'
 }
 function editWeek(){
  const rule=weekAt(d,selected)
@@ -363,13 +363,13 @@ function lessonPanel(){
   return card(heading,pill(range(x.time)+' · МСК')+'<h3>'+esc(x.title||d.topics[x.topic]||'Русский язык')+'</h3><p class="pre">'+esc(x.comment)+'</p>'+calendarTopicFiles(x.topic)+(dated?'<div class="lessonGroup"><b>Файлы этого урока</b>'+dated+'</div>':'')+calls())
  }
  const legacy=!x?.id&&selected===nearest()?.date&&!Object.keys(d.calendar||{}).length
- const idx=x?.topic??Math.min(d.done,d.topics.length-1)
+ const idx=Number.isInteger(x?.topic)&&x.topic>=0&&x.topic<d.topics.length?x.topic:-1
  const status=x?.id?x.status:past?'held':x?.status||'planned'
  const files=classFiles(x)
  return card(heading,'<div class="lessonform"><div class="twocol"><label>Дата<input type="date" id="lessonDateEdit" value="'+selected+'"></label><label>Начало · МСК<input type="time" id="lessonTime" value="'+(x?.time||weekAt(d,selected).time)+'"></label></div>'+
  '<label>Статус<select id="lsStatus">'+[['planned','Запланирован'],['held','Проведён'],['cancelled','Отменён']].map(([key,name])=>'<option value="'+key+'" '+(status===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
- '<label>Тема в программе<select id="lsTopic" onchange="document.getElementById(\'lsTopicFiles\').innerHTML=calendarTopicFiles(Number(this.value))">'+d.topics.map((name,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(i+1)+'. '+esc(name)+'</option>').join('')+'</select></label>'+
- '<label>Название урока<input id="lsName" placeholder="Можно оставить название темы" value="'+esc(x?.title||(legacy?d.lesson:''))+'"></label>'+
+ '<label>Тема в программе<select id="lsTopic" onchange="document.getElementById(\'lsTopicFiles\').innerHTML=calendarTopicFiles(this.value?Number(this.value):-1)"><option value="" '+(idx===-1?'selected':'')+'>Тема не выбрана</option>'+d.topics.map((name,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(i+1)+'. '+esc(name)+'</option>').join('')+'</select></label>'+
+ '<label>Название урока<input id="lsName" placeholder="Необязательно" value="'+esc(x?.title||(legacy?d.lesson:''))+'"></label>'+
  '<label>Комментарий ученику<input id="lsComment" value="'+esc(x?.comment||(legacy?d.comment:''))+'"></label><label>Личная заметка<input id="lsPrivate" value="'+esc(x?.personal||(legacy?d.personal:''))+'"></label>'+
  '<div id="lsTopicFiles">'+calendarTopicFiles(idx)+'</div><b>Файлы этого урока</b>'+files+'<p>Новые файлы появятся и в программе под датой урока. Можно выбрать несколько файлов (PDF, Word, Excel, изображения) до 6 МБ каждый.</p><input type="file" multiple id="materials" accept=".pdf,.doc,.docx,.xls,.xlsx,image/png,image/jpeg,image/webp">'+
  '<div class="row">'+btn(x?'Сохранить урок':'Добавить урок','saveCalendar(this)','primary')+(x&&x.status!=='cancelled'?btn('Отменить урок','cancelLesson(this)'):'')+'</div><p id="calInfo" role="status"></p>'+nav(7,'Отметить оплату →')+'</div>')
@@ -379,7 +379,10 @@ function cancelLesson(button){
 }
 async function saveCalendar(button){
  const files=Array.from($('#materials').files),owner=sid
- const fields={from:selected,date:val('lessonDateEdit'),time:val('lessonTime'),status:val('lsStatus'),topic:Number(val('lsTopic')),title:val('lsName').trim(),comment:val('lsComment'),personal:val('lsPrivate')}
+ if(val('lsTopic')===''&&val('lsStatus')!=='cancelled'&&(files.length||val('lsStatus')==='held'||val('lessonDateEdit')<today())){
+  $('#lsTopic').focus();return msg('Для проведённого урока или загрузки файлов выбери тему программы')
+ }
+ const fields={from:selected,date:val('lessonDateEdit'),time:val('lessonTime'),status:val('lsStatus'),topic:val('lsTopic')===''?null:Number(val('lsTopic')),title:val('lsName').trim(),comment:val('lsComment'),personal:val('lsPrivate')}
  if(files.some(f=>f.size>6000000||!f.size))return msg('Каждый файл должен быть непустым и не больше 6 МБ')
  if(fields.status==='cancelled'&&files.length)return msg('Убери файлы или измени статус урока')
  if(!fields.date||!fields.time)return msg('Выбери дату и время')
