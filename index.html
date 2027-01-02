@@ -368,7 +368,7 @@ function lessonPanel(){
  const files=classFiles(x)
  return card(heading,'<div class="lessonform"><div class="twocol"><label>Дата<input type="date" id="lessonDateEdit" value="'+selected+'"></label><label>Начало · МСК<input type="time" id="lessonTime" value="'+(x?.time||weekAt(d,selected).time)+'"></label></div>'+
  '<label>Статус<select id="lsStatus">'+[['planned','Запланирован'],['held','Проведён'],['cancelled','Отменён']].map(([key,name])=>'<option value="'+key+'" '+(status===key?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
- '<label>Тема в программе<select id="lsTopic" onchange="document.getElementById(\'lsTopicFiles\').innerHTML=calendarTopicFiles(this.value?Number(this.value):-1)"><option value="" '+(idx===-1?'selected':'')+'>Тема не выбрана</option>'+d.topics.map((name,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(i+1)+'. '+esc(name)+'</option>').join('')+'</select></label>'+
+ '<label>Тема в программе<select id="lsTopic" onchange="document.getElementById(\'lsTopicFiles\').innerHTML=calendarTopicFiles(this.value?Number(this.value):-1)"><option value="" '+(idx===-1?'selected':'')+'>Тема не выбрана</option>'+d.topics.map((name,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>'+
  '<label>Название урока<input id="lsName" placeholder="Необязательно" value="'+esc(x?.title||(legacy?d.lesson:''))+'"></label>'+
  '<label>Комментарий ученику<input id="lsComment" value="'+esc(x?.comment||(legacy?d.comment:''))+'"></label><label>Личная заметка<input id="lsPrivate" value="'+esc(x?.personal||(legacy?d.personal:''))+'"></label>'+
  '<div id="lsTopicFiles">'+calendarTopicFiles(idx)+'</div><b>Файлы этого урока</b>'+files+'<p>Новые файлы появятся и в программе под датой урока. Можно выбрать несколько файлов (PDF, Word, Excel, изображения) до 6 МБ каждый.</p><input type="file" multiple id="materials" accept=".pdf,.doc,.docx,.xls,.xlsx,image/png,image/jpeg,image/webp">'+
@@ -493,7 +493,7 @@ function saveTopicDate(button,i){
   msg('Урок сохранён в календаре · '+date.split('-').reverse().join('.')+' · '+time)
  }).catch(e=>{info.textContent=e.message;msg(e)}).finally(()=>{button.disabled=false})
 }
-function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card((i+1)+'. '+esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+'<div id="datesTopic'+i+'">'+topicDates(i)+'</div>'+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+',this)')+'<small id="titleStatus'+i+'" role="status" style="display:block"></small>'+topicPicker(i):'')+'<div id="materials'+i+'">'+topicFiles(i)+'</div>'+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
+function program(){return '<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p>'+d.topics.map((x,i)=>card(esc(x),(i<d.done?'<span class="pill completed"><span aria-hidden="true">✓</span> Пройдено</span>':pill(i===d.done?'Изучаем':'Впереди'))+'<div id="datesTopic'+i+'">'+topicDates(i)+'</div>'+(t?'<input id="top'+i+'" value="'+esc(x)+'">'+btn('Сохранить название','rename('+i+',this)')+'<small id="titleStatus'+i+'" role="status" style="display:block"></small>'+topicPicker(i):'')+'<div id="materials'+i+'">'+topicFiles(i)+'</div>'+(t&&i===d.done?btn('Завершить тему',"if(confirm('Завершить тему и открыть следующую?'))act('advance')"):'') )).join('')+(t?btn('+ Добавить тему',"act('topics',{topics:[...d.topics,'Новая тема']})"):'')}
 function rename(i,button){
  const input=$('#top'+i),title=input.value.trim(),owner=sid,info=$('#titleStatus'+i)
  if(!title){info.textContent='Введи название темы';return}
@@ -517,7 +517,7 @@ function rename(i,button){
   if(owner!==sid||result.sid!==owner||result.title!==title||result.index!==i)throw Error('Не удалось подтвердить название')
   version=result.version;d.topics[i]=title
   const heading=$('#top'+i)?.closest('section')?.querySelector('h2')
-  if(heading)heading.textContent=(i+1)+'. '+title
+  if(heading)heading.textContent=title
   info.textContent=input.value.trim()===title?'✓ Название сохранено':'Есть несохранённые изменения'
   msg('✓ Название сохранено · '+title,'ok')
  }).catch(e=>{info.textContent=e.message;msg(e)}).finally(()=>{button.disabled=false})
