@@ -525,7 +525,43 @@ function rename(i,button){
 function mark(date,paid){act('payment',{date,paid})}
 function forget(date){if(confirm('Убрать занятие?'))mark(date,null)}
 const stat=w=>w.result?'Выполнено':w.started||w.answers?.some(Boolean)||w.begun?'В процессе':'Не начато'
-const score=w=>w.result?w.result.filter(Boolean).length+' из '+w.tasks.length:stat(w)
+
+const examScale=[0,3,5,8,10,12,15,17,20,22,24,27,29,32,34,36,37,39,40,42,43,45,46,48,49,51,52,54,55,57,58,60,61,63,64,66,67,69,70,72,73,75,78,81,83,86,89,91,94,97,100]
+const examSum=arr=>arr.reduce((a,b)=>a+b,0)
+function examMark(w){
+ const test=examSum(w.points),e=d.essays.find(x=>x.id===w.id)
+ if(!e?.review)return 'Тест · '+test+' из 28. Сочинение пока не учтено.'
+ const essay=examSum(e.grades),all=test+essay
+ return 'Тест '+test+'/28 · Сочинение '+essay+'/22 · Итого '+all+'/50 · '+examScale[all]+' из 100'
+}
+function examText(w,i){
+ const s=i<3?0:i>=22?1:-1
+ if(s<0||!w.passages)return ''
+ return '<details '+(i===0||i===22?'open':'')+'><summary>Текст к заданиям '+(s?'23–27':'1–3')+'</summary><div class="pre" style="margin:12px 0;line-height:1.65">'+esc(w.passages[s])+'</div></details>'
+}
+function mockPaper(w){
+ const done=!!w.result,show=t||done,e=d.essays.find(x=>x.id===w.id),k='essay'+w.id
+ if(!t&&!w.started)return card('Перед началом','<p>3 ч 55 мин · одна попытка. После старта время идёт даже при закрытой вкладке. Ответы сохраняются автоматически.</p><p>В заданиях с выбором нескольких вариантов порядок цифр свободный. В № 8 и 22 соблюдай порядок А–Д. Ответы записывай без разделителей. В № 27 прикрепи файл до завершения работы.</p><p>После сдачи откроются баллы за тест и разбор. Итог появится после проверки сочинения.</p>'+btn('Начать пробник',"if(confirm('Запустить таймер на 3 ч 55 мин?'))act('start',{id:d.work[wi].id})",'primary'))
+ let html=show?'':'<p id="clock" role="timer" style="position:sticky;top:65px;z-index:4;background:#164d9d;color:white;border-radius:12px;padding:10px 15px">Время пробника · 3 ч 55 мин</p>'
+ if(show)html+='<details><summary>Шкала перевода баллов</summary><p>Первичный балл → тестовый балл</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px">'+examScale.map((x,j)=>'<span>'+j+' → '+x+'</span>').join('')+'</div></details>'
+ html+=w.tasks.map(([q,a,why],i)=>{
+  const max=i===7||i===21?2:1
+  let body=examText(w,i)+'<div class="pre" style="margin:12px 0">'+esc(q)+'</div>'
+  if(show){
+   const keys=a.split('|'),answer=[0,24,25].includes(i)?keys.join(' или '):keys[0]
+   if(done)body+='<p class="'+(w.result[i]?'good':'bad')+'">'+(w.points?.[i]??Number(w.result[i]))+' из '+max+'</p>'
+   body+='<b>Ответ — '+esc(answer)+'</b><p class="pre">'+esc(why)+'</p>'
+  }else body+='<input class="ans" autocomplete="off" aria-label="Ответ на задание '+(i+1)+'" placeholder="Твой ответ" value="'+esc(w.answers[i]||'')+'" oninput="draftWork()">'
+  return card('Задание '+(i+1)+' · '+max+(max===2?' балла':' балл'),body)
+ }).join('')
+ let last=examText(w,26)+'<div class="pre">'+esc(w.essayPrompt)+'</div>'
+ if(e&&!t&&!done&&!e.sent)last+='<p>Загрузи сочинение одним файлом. При завершении работы оно отправится на проверку вместе с тестом.</p>'+upload(k)+file(k)
+ if(e&&(done||t||e.sent))last+='<p>'+essayStat(e)+'</p>'+btn(t?'Открыть проверку':'К сочинению',"ei=d.essays.findIndex(x=>x.id===d.work[wi].id);go(4)")
+ if(t||e?.review)last+='<h3>Разбор сочинения</h3><div class="pre">'+esc(w.essayGuide)+'</div>'
+ return html+card('Задание 27 · 22 балла',last)+(t?'':done?nav(3,'Работа над ошибками →'):'<p id="saved"></p>'+btn('Завершить пробник','finish()','primary'))
+}
+
+const score=w=>w.exam1&&w.points?examMark(w):w.result?w.result.filter(Boolean).length+' из '+w.tasks.length:stat(w)
 const wrong=()=>d.work.reduce((n,w)=>n+w.wrong.length,0)
 function selectWork(i){flush();wi=i;render()}
 function assignment(test){
@@ -544,6 +580,7 @@ function hw(test=false){
  if(!opts.includes(wi))wi=opts[0]
  const w=d.work[wi]
  out+='<select aria-label="Работа" onchange="selectWork(+this.value)">'+opts.map(i=>'<option value="'+i+'" '+(i===wi?'selected':'')+'>'+esc(d.work[i].title)+' · '+stat(d.work[i])+'</option>').join('')+'</select><p>'+esc(w.title)+' · '+score(w)+'</p>'
+ if(w.exam1)return out+mockPaper(w)
  if(test&&!t&&!w.started)return out+btn('Начать · '+w.minutes+' мин',"act('start',{id:d.work[wi].id})",'primary')
  if(test&&!t&&!w.result)out+='<p id="clock"></p>'
  out+=file('sheet'+w.id)+(t&&!w.result?'Приложение к работе'+upload('sheet'+w.id):'')
@@ -551,10 +588,11 @@ function hw(test=false){
 }
 const answers=()=>Array.from(document.querySelectorAll('.ans'),x=>x.value)
 function draftWork(){let w=d.work[wi];w.answers=answers();updateDraft('draft',{id:w.id,answers:w.answers})}
-function finish(auto=false){if(auto||confirm('Отправить работу? Попытка только одна.')){flush();act('finish',{id:d.work[wi].id,answers:answers()})}}
+function finish(auto=false){if(auto||confirm(d.work[wi].exam1&&!d.files['essay'+d.work[wi].id]?'Файл сочинения не прикреплён. Завершить тест без файла?':'Отправить работу? Попытка только одна.')){flush();act('finish',{id:d.work[wi].id,answers:answers()})}}
 setInterval(()=>{if(!$('#clock'))return;let w=d.work[wi],seconds=Math.ceil((w.started+w.minutes*60000-Date.now())/1000)
+ if(w.exam1&&seconds>0&&seconds<=900){$('#clock').style.background='#a33c19';if(!w.warn15){w.warn15=true;msg('До конца пробника меньше 15 минут. Прикрепи сочинение и проверь ответы.')}}
  if(seconds<=0){$('#clock').remove();finish(true)}else $('#clock').textContent='Осталось '+Math.floor(seconds/60)+' мин '+seconds%60+' с'},1000)
-function errors(){return '<p>Осталось заданий — '+wrong()+'</p>'+d.work.map((w,j)=>w.wrong.map(i=>card(esc(w.title),esc(w.tasks[i][0])+(t?'':'<input id="q'+j+'_'+i+'" placeholder="Твой ответ">'+btn('Проверить',"act('retry',{id:d.work["+j+"].id,index:"+i+",answer:val('q"+j+"_"+i+"')})")))).join('')).join('')}
+function errors(){return '<p>Осталось заданий — '+wrong()+'</p>'+d.work.map((w,j)=>w.wrong.map(i=>card(esc(w.title),(w.exam1?examText(w,i):'')+'<div class="pre">'+esc(w.tasks[i][0])+'</div>'+(t?'':'<input id="q'+j+'_'+i+'" placeholder="Твой ответ">'+btn('Проверить',"act('retry',{id:d.work["+j+"].id,index:"+i+",answer:val('q"+j+"_"+i+"')})")))).join('')).join('')}
 
 const essayStat=e=>e.review?'Выполнено':e.sent?'На проверке':e.text||d.files['essay'+e.id]?'В процессе':'Не начато'
 function essay(){
@@ -563,6 +601,7 @@ function essay(){
  let e=d.essays[ei]
  out+='<select aria-label="Сочинение" onchange="flush();ei=+this.value;render()">'+d.essays.map((x,i)=>'<option value="'+i+'" '+(i===ei?'selected':'')+'>'+esc(x.prompt.slice(0,60))+' · '+essayStat(x)+'</option>').join('')+'</select>'
  out+=card('Задание','<div class="pre">'+esc(e.prompt)+'</div>'+file('source'+e.id)+(t&&!e.sent?'Исходный текст'+upload('source'+e.id):''))
+ if(!t&&e.exam1&&!e.sent)return out+card('Сочинение','<p>Прикрепи работу одним файлом.</p>'+upload('essay'+e.id)+file('essay'+e.id)+btn('Отправить на проверку',"if(confirm('Отправить без возможности переписать?'))act('send',{id:d.essays[ei].id,text:''})",'primary'))
  if(!e.sent)return out+(t?'Ожидается работа':card('Черновик','<textarea id="text" maxlength="50000" oninput="draftEssay()">'+esc(e.text)+'</textarea><p id="wc">Слов · '+count(e.text)+'</p>Или прикрепи файл'+upload('essay'+e.id)+file('essay'+e.id)+'<p id="saved"></p>'+btn('Отправить','sendEssay()','primary')))
  out+=card('Сочинение','<div class="pre">'+esc(e.text)+'</div>'+file('essay'+e.id))
  if(!e.review&&!t)return out+'На проверке'
@@ -573,11 +612,11 @@ function draftEssay(){let e=d.essays[ei];e.text=val('text');$('#wc').textContent
 function sendEssay(){if(confirm('Отправить без возможности переписать?')){flush();act('send',{id:d.essays[ei].id,text:val('text')})}}
 function rememberGrades(){d.essays[ei].temp=Array.from(document.querySelectorAll('.grade'),x=>x.value===''?null:Number(x.value))}
 function publish(){rememberGrades();let e=d.essays[ei];act('review',{id:e.id,grades:e.temp})}
-function stats(){return card('Тестовая часть',d.work.filter(w=>w.result).map(w=>row(esc(w.title),score(w)+'<progress value="'+w.result.filter(Boolean).length+'" max="'+w.tasks.length+'"></progress>')).join('')||'Первых результатов пока нет.')+card('Сочинения',d.essays.filter(e=>e.review).map(e=>row(esc(e.prompt.slice(0,45)),e.grades.reduce((a,b)=>a+b,0)+' б.')).join('')||'Нет проверенных работ')+card('Программа',d.done+' из '+d.topics.length+' тем'+row('Осталось отработать',String(wrong())))}
+function stats(){return card('Тестовая часть',d.work.filter(w=>w.result).map(w=>row(esc(w.title),score(w)+'<progress value="'+(w.points?examSum(w.points):w.result.filter(Boolean).length)+'" max="'+(w.points?28:w.tasks.length)+'"></progress>')).join('')||'Первых результатов пока нет.')+card('Сочинения',d.essays.filter(e=>e.review).map(e=>row(esc(e.prompt.slice(0,45)),e.grades.reduce((a,b)=>a+b,0)+' б.')).join('')||'Нет проверенных работ')+card('Программа',d.done+' из '+d.topics.length+' тем'+row('Осталось отработать',String(wrong())))}
 function events(){return card('Лента',d.events.filter(e=>Number(e[0])!==t).map(e=>row(esc(e[1]),'<small>'+new Date(e[2]).toLocaleString('ru')+'</small>')).join('')||'Новых событий пока нет.')}
 function head(){return (t?'<select aria-label="Ученик" onchange="load(this.value)">'+list.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===sid?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>':'<b>'+esc(d.name)+'</b>')}
 function home(){
- const work=d.work.find(w=>!w.minutes&&!w.result),exam=d.work.find(w=>w.minutes&&w.result)
+ const work=d.work.find(w=>!w.minutes&&!w.result),exam=d.work.find(w=>w.minutes)
  return '<p>'+esc(d.name)+' · 11 класс · русский язык · ЕГЭ 2027</p>'+nextCard()+'<div class="grid"><div>'+card(t?'Задания':'Мои задания',row(work?pill(stat(work))+'<h3>'+esc(work.title)+'</h3>':'Домашняя работа',btn(t?'Открыть →':'К заданиям →','wi='+Math.max(0,d.work.indexOf(work))+';go(2)'))+row('Работа над ошибками',nav(3,wrong()+' →'))+row('Сочинение',nav(4,d.essays[0]?essayStat(d.essays[0]):'Открыть')))+(t?card('Управление',nav(8,'+ Добавить ученика')+nav(7,'Отметить оплату')):'')+'</div><div>'+card('Цель на ЕГЭ','<div class="num">70+ <small>баллов</small></div><p>'+(exam?'Последний тест · '+score(exam):'Первого пробника ещё не было')+'</p>'+nav(12,'Пробники →'))+card('Программа',esc(d.topics[d.done]||'Все темы пройдены')+'<p>Пройдено тем · '+d.done+' из '+d.topics.length+'</p><progress value="'+d.done+'" max="'+d.topics.length+'"></progress><br>'+nav(5,'Все темы →'))+'</div></div>'
 }
 function today(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date())}
